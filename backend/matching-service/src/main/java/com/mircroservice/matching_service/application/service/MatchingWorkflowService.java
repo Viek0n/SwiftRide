@@ -10,7 +10,6 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 
 import com.mircroservice.matching_service.domain.constants.MatchingConstant;
-import com.mircroservice.matching_service.domain.dto.requests.TripOfferRequest;
 import com.mircroservice.matching_service.domain.entities.ActiveDriver;
 import com.mircroservice.matching_service.domain.entities.MatchingSession;
 import com.mircroservice.matching_service.domain.repositories.ActiveDriverRepository;
@@ -49,6 +48,8 @@ public class MatchingWorkflowService {
 
         ActiveDriver driver = result.get();
 
+        String offerId = UUID.randomUUID().toString();
+
         boolean reserved = activeDriverRepository.tryReserveDriver(
             driver.getUserId(),
             session.getTripId()
@@ -62,30 +63,30 @@ public class MatchingWorkflowService {
             return;
         }
 
-        //RabbitMQ - matching.driverfound
-
-        session.startWaiting(
-            driver.getUserId(),
-            offer.getId()
-        );
-
-        sessionRepository.save(session);
+        Instant offerExpiresAt = Instant.now().plus(MatchingConstant.OFFER_LIVE_DURATION);
+        if (!sessionRepository.startWaitingIfSearching(
+                session.getId(), driver.getUserId(), offerId, offerExpiresAt)) {
+            activeDriverRepository.releaseDriverIfReservedForTrip(driver.getUserId(), session.getTripId());
+            return;
+        }
 
         rabbitTemplate.convertAndSend(
             "matching.exchange",
-            "driver.offer.requested",
-            new TripOfferRequest(
-                offer.getId(),
-                session.getTripId(),
-                driver.getUserId(),
-                session.getAttempt()
+            "matching.driverfound",
+            Map.of(
+                "eventId", UUID.randomUUID().toString(),
+                "offerId", offerId,
+                "tripId", session.getTripId(),
+                "driverId", driver.getUserId(),
+                "attempt", session.getAttempt(),
+                "expiresAt", offerExpiresAt.toString(),
+                "occurredAt", Instant.now().toString()
             )
         );
     }
 
     private void failMatching(MatchingSession session) {
-        session.fail();
-        sessionRepository.save(session);
+        if (!sessionRepository.markFailedIfActive(session.getId())) return;
         rabbitTemplate.convertAndSend(
                 "matching.exchange",
                 "matching.failed",
@@ -94,5 +95,16 @@ public class MatchingWorkflowService {
                         "tripId", session.getTripId(),
                         "reason", "No available driver or matching limit reached",
                         "failedAt", Instant.now().toString()));
+    }
+
+    public void expireSession(MatchingSession session) {
+        if (!sessionRepository.markFailedIfActive(session.getId())) return;
+        if (session.getCurrentDriverId() != null) {
+            activeDriverRepository.releaseDriverIfReservedForTrip(
+                    session.getCurrentDriverId(), session.getTripId());
+        }
+        rabbitTemplate.convertAndSend("matching.exchange", "matching.failed", Map.of(
+                "eventId", UUID.randomUUID().toString(), "tripId", session.getTripId(),
+                "reason", "Matching session expired", "failedAt", Instant.now().toString()));
     }
 }

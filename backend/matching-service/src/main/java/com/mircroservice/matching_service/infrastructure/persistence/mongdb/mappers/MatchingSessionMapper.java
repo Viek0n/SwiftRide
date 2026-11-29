@@ -27,12 +27,14 @@ public class MatchingSessionMapper {
         document.setStatus(offer.getStatus());
         document.setCreatedAt(offer.getCreatedAt());
         document.setExpiresAt(offer.getExpiresAt());
+        document.setMatchingExpiresAt(offer.getMatchingExpiresAt());
         return document;
     }
 
     public MatchingSession toDomain(MatchingSessionDocument document) {
         GeoJsonPoint point = document.getRiderPosition();
-        Position position = new Position(point.getX(), point.getY());
+        // GeoJSON coordinates are stored as [longitude, latitude].
+        Position position = new Position(point.getY(), point.getX());
         return new MatchingSession(
             document.getId(),
             document.getTripId(),
@@ -44,7 +46,8 @@ public class MatchingSessionMapper {
             document.getCurrentOfferId(),
             document.getStatus(),
             document.getCreatedAt(),
-            document.getExpiresAt()
+            document.getExpiresAt(),
+            document.getMatchingExpiresAt()
         );
     }
 }

@@ -4,12 +4,15 @@ import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.TopicExchange;
+import org.springframework.amqp.core.DirectExchange;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
+import org.springframework.amqp.support.converter.MessageConverter;
 
 @Configuration
 @EnableScheduling
@@ -22,8 +25,13 @@ public class RabbitMessagingConfiguration {
     public static final String PAYMENT_SETTLED_ROUTING_KEY = "payment.settled";
 
     @Bean
-    TopicExchange swiftRideEventsExchange() {
-        return new TopicExchange(EVENTS_EXCHANGE, true, false);
+    MessageConverter rabbitMessageConverter() {
+        return new JacksonJsonMessageConverter();
+    }
+
+    @Bean
+    DirectExchange swiftRideEventsExchange() {
+        return new DirectExchange(EVENTS_EXCHANGE, true, false);
     }
 
     @Bean
@@ -49,7 +57,7 @@ public class RabbitMessagingConfiguration {
     @Bean
     Binding rideCompletedBinding(
             @Qualifier("rideCompletedQueue") Queue rideCompletedQueue,
-            @Qualifier("swiftRideEventsExchange") TopicExchange swiftRideEventsExchange) {
+            @Qualifier("swiftRideEventsExchange") DirectExchange swiftRideEventsExchange) {
         return BindingBuilder.bind(rideCompletedQueue)
                 .to(swiftRideEventsExchange)
                 .with(RIDE_COMPLETED_ROUTING_KEY);

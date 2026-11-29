@@ -8,6 +8,9 @@ import org.springframework.amqp.core.DirectExchange;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
+import org.springframework.amqp.support.converter.MessageConverter;
 
 @Configuration
 public class RabbitMQConfiguration {
@@ -15,9 +18,15 @@ public class RabbitMQConfiguration {
     public static final String EXCHANGE = "swiftride.events";
     public static final String TRIP_EXCHANGE = "trip.exchange";
     public static final String TRIP_CONFIRMED_QUEUE = "matching.trip.confirmed";
+    public static final String OFFER_EVENTS_EXCHANGE = "matching.exchange";
 
     public static final String MATCHING_QUEUE =
             "matching.trip.requested";
+
+    @Bean
+    public MessageConverter rabbitMessageConverter() {
+        return new JacksonJsonMessageConverter();
+    }
 
     @Bean
     public TopicExchange swiftrideExchange() {
@@ -47,12 +56,41 @@ public class RabbitMQConfiguration {
     }
 
     @Bean
+    public DirectExchange matchingEventsExchange() {
+        return new DirectExchange(OFFER_EVENTS_EXCHANGE, true, false);
+    }
+
+    @Bean
     public Queue tripConfirmedQueue() {
         return new Queue(TRIP_CONFIRMED_QUEUE, true);
     }
 
     @Bean
-    public Binding tripConfirmedBinding(Queue tripConfirmedQueue, DirectExchange tripExchange) {
+    public Binding tripConfirmedBinding(Queue tripConfirmedQueue, @Qualifier("tripExchange") DirectExchange tripExchange) {
         return BindingBuilder.bind(tripConfirmedQueue).to(tripExchange).with("trip.confirmed");
+    }
+
+    @Bean
+    public Queue offerRejectedQueue() { return new Queue("matching.offer.rejected", true); }
+
+    @Bean
+    public Queue offerExpiredQueue() { return new Queue("matching.offer.expired", true); }
+
+    @Bean
+    public Queue offerAcceptedQueue() { return new Queue("matching.offer.accepted", true); }
+
+    @Bean
+    public Binding offerRejectedBinding(Queue offerRejectedQueue, @Qualifier("matchingEventsExchange") DirectExchange matchingEventsExchange) {
+        return BindingBuilder.bind(offerRejectedQueue).to(matchingEventsExchange).with("offer.rejected");
+    }
+
+    @Bean
+    public Binding offerExpiredBinding(Queue offerExpiredQueue, @Qualifier("matchingEventsExchange") DirectExchange matchingEventsExchange) {
+        return BindingBuilder.bind(offerExpiredQueue).to(matchingEventsExchange).with("offer.expired");
+    }
+
+    @Bean
+    public Binding offerAcceptedBinding(Queue offerAcceptedQueue, @Qualifier("matchingEventsExchange") DirectExchange matchingEventsExchange) {
+        return BindingBuilder.bind(offerAcceptedQueue).to(matchingEventsExchange).with("offer.accepted");
     }
 }

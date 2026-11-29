@@ -41,6 +41,7 @@ async function api(path, options = {}) {
       ...(options.headers || {}),
     },
   });
+  if (response.status === 204) return null;
   const text = await response.text();
   let body = {};
   if (text) {
@@ -114,12 +115,13 @@ export default function DriverTripMap() {
 
   useEffect(() => {
     if (!["matching", "offer", "matched", "pickup", "inprogress", "payment"].includes(phase)) return;
-    const timer = window.setInterval(async () => {
+    let cancelled = false;
+    const poll = async () => {
       const driverId = getDriverId();
-      if (!driverId) return;
+      if (!driverId || cancelled) return;
       try {
         if (phase === "matching") {
-          const offers = await api("/trips/me/offers", { headers: { "X-Driver-Id": driverId } });
+          const offers = await api(`/trips/me/offers/wait?driverId=${encodeURIComponent(driverId)}`, { headers: { "X-Driver-Id": driverId } });
           if (Array.isArray(offers) && offers.length) {
             setOffer(offers[0]);
             setPhase("offer");
@@ -127,7 +129,11 @@ export default function DriverTripMap() {
         }
         if (phase === "matched" || phase === "pickup" || phase === "inprogress" || phase === "payment") {
           if (!trip?.id) return;
-          const current = await api(`/trips/${trip.id}`);
+          const current = await api(`/trips/${trip.id}/wait?sinceStatus=${encodeURIComponent(trip.status || "")}`);
+          if (!current) {
+            if (!cancelled) window.setTimeout(poll, 100);
+            return;
+          }
           setTrip(current);
           if (current.status === "PICKUP") setPhase("pickup");
           if (current.status === "INPROGRESS") setPhase("inprogress");
@@ -137,9 +143,11 @@ export default function DriverTripMap() {
       } catch (requestError) {
         setError(requestError.message);
       }
-    }, 2000);
-    return () => window.clearInterval(timer);
-  }, [phase, trip?.id]);
+      if (!cancelled && phase !== "offer") poll();
+    };
+    poll();
+    return () => { cancelled = true; };
+  }, [phase, trip?.id, trip?.status]);
 
   function updateLocation(position) {
     setDriverPosition(position);
@@ -214,7 +222,7 @@ export default function DriverTripMap() {
     const driverId = getDriverId();
     try {
       await api(`/trips/${offer.tripId}/driver-accept?driverId=${encodeURIComponent(driverId)}`, {
-        method: "PATCH",
+        method: "POST",
         body: JSON.stringify({ driverId }),
       });
       const current = await api(`/trips/${offer.tripId}`);

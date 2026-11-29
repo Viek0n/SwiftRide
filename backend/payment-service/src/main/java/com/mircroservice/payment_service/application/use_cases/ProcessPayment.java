@@ -159,6 +159,27 @@ public class ProcessPayment {
                 bill.getUpdatedAt());
     }
 
+    public PaymentStatusResponse waitForStatus(String tripId, String riderId) {
+        long deadline = System.currentTimeMillis() + 25_000L;
+        while (System.currentTimeMillis() < deadline) {
+            Bill bill = bills.findByTripId(tripId).orElse(null);
+            if (bill != null) {
+                verifyRider(bill, riderId);
+                PaymentAttempt latest = latestAttempt(bill);
+                return new PaymentStatusResponse(
+                        bill.getTripId(), bill.getAmount(), bill.getCurrency(), bill.getStatus().name(),
+                        latest == null ? null : latest.getId(),
+                        latest == null ? null : latest.getStatus().name(), bill.getUpdatedAt());
+            }
+            try { Thread.sleep(500L); }
+            catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                return null;
+            }
+        }
+        return null;
+    }
+
     //Xử lý thông báo thanh toán từ VNPAY
     public VnpayIpnResult processIpn(java.util.Map<String, String> parameters) {
         if (!paymentProcessor.verifyCallback(parameters)) {

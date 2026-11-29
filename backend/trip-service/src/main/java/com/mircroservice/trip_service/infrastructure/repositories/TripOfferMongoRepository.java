@@ -76,6 +76,11 @@ public class TripOfferMongoRepository implements TripOfferRepository {
         return mongoRepository.findByTripId(tripId).stream().findFirst().map(mapper::toDomain);
     }
 
+    @Override
+    public Optional<TripOffer> findByTripIdAndDriverId(String tripId, String driverId) {
+        return mongoRepository.findByTripIdAndDriverId(tripId, driverId).map(mapper::toDomain);
+    }
+
     private boolean markStatusIfPending(String offerId, TripOfferStatus status) {
         Query query = new Query(Criteria.where("id").is(offerId).and("status").is(TripOfferStatus.PENDING));
         Update update = new Update().set("status", status);

@@ -54,6 +54,12 @@ public class MatchingSessionMongoRepository implements MatchingSessionRepository
     }
 
     @Override
+    public List<MatchingSession> findSearchingSessions() {
+        return mongoRepository.findTop100ByStatusOrderByCreatedAtAsc(MatchingStatus.SEARCHING)
+                .stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
     public boolean startWaitingIfSearching(String sessionId, String driverId, String offerId, Instant expiresAt) {
         Query query = new Query(Criteria.where("id").is(sessionId).and("status").is(MatchingStatus.SEARCHING));
         Update update = new Update()
@@ -84,9 +90,17 @@ public class MatchingSessionMongoRepository implements MatchingSessionRepository
     }
 
     @Override
+    public boolean markFailedIfActive(String sessionId) {
+        Query query = new Query(Criteria.where("id").is(sessionId)
+                .and("status").in(MatchingStatus.SEARCHING, MatchingStatus.WAITING_FOR_DRIVER));
+        Update update = new Update().set("status", MatchingStatus.FAILED);
+        return mongoTemplate.updateFirst(query, update, MatchingSessionDocument.class).getModifiedCount() > 0;
+    }
+
+    @Override
     public List<MatchingSession> findExpiredSessions(Instant now) {
-        Query query = new Query(Criteria.where("expiresAt").lte(now)
-                .and("status").is(MatchingStatus.WAITING_FOR_DRIVER));
+        Query query = new Query(Criteria.where("matchingExpiresAt").lte(now)
+                .and("status").in(MatchingStatus.WAITING_FOR_DRIVER, MatchingStatus.SEARCHING));
         return mongoTemplate.find(query, MatchingSessionDocument.class).stream()
                 .map(mapper::toDomain)
                 .toList();

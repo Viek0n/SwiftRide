@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.bson.types.ObjectId;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,8 @@ import com.mircroservice.trip_service.infrastructure.documents.OutboxDocument;
 
 @Service
 public class TripService {
+    private static final long LONG_POLL_TIMEOUT_MILLIS = 25_000L;
+    private static final long LONG_POLL_INTERVAL_MILLIS = 500L;
     private final TripRepository tripRepository;
     private final MatchingServiceClient matchingService;
     private final OutboxRepository outboxRepository;
@@ -62,11 +65,38 @@ public class TripService {
             .orElseThrow(() -> new TripNotFoundException(tripId));
     }
 
-    public List<Trip> getTripsForRider(String riderId) {
-        if (riderId == null || riderId.isBlank()) {
-            throw new IllegalArgumentException("riderId must not be blank");
+    public Trip getTripForCurrentUser(String tripId) {
+        Trip trip = getTrip(tripId);
+        String userId = AuthenticatedUser.getUserId();
+        if (!userId.equals(trip.getRiderId()) && !userId.equals(trip.getDriverId())) {
+            throw new org.springframework.security.access.AccessDeniedException("User does not own this trip");
         }
-        return tripRepository.findByRiderId(riderId);
+        return trip;
+    }
+
+    public Trip waitForTripChange(String tripId, String previousStatus) {
+        return waitForChange(() -> getTripForCurrentUser(tripId),
+                trip -> previousStatus == null || !previousStatus.equals(trip.getStatus().name()));
+    }
+
+    private Trip waitForChange(Supplier<Trip> loader, java.util.function.Predicate<Trip> changed) {
+        long deadline = System.currentTimeMillis() + LONG_POLL_TIMEOUT_MILLIS;
+        Trip current;
+        do {
+            current = loader.get();
+            if (changed.test(current)) return current;
+            try {
+                Thread.sleep(LONG_POLL_INTERVAL_MILLIS);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                return current;
+            }
+        } while (System.currentTimeMillis() < deadline);
+        return null;
+    }
+
+    public List<Trip> getTripsForRider(String riderId) {
+        return tripRepository.findByRiderId(AuthenticatedUser.getUserId());
     }
 
     public void rejectTrip(String tripId) {
@@ -82,6 +112,7 @@ public class TripService {
     }
 
     public Trip assignDriver(String tripId, String driverId) {
+        driverId = resolveDriverId(driverId);
         var trip = getTrip(tripId);
         trip.requireMatchingDriver(driverId);
         matchingService.accept(tripId, driverId);
@@ -91,7 +122,9 @@ public class TripService {
     }
 
     public Trip assignAcceptedDriver(String tripId, String driverId) {
+        driverId = resolveDriverId(driverId);
         Trip trip = getTrip(tripId);
+        if (trip.getStatus() == TripStatus.PICKUP && driverId.equals(trip.getDriverId())) return trip;
         trip.assignDriver(driverId);
         return tripRepository.save(trip);
     }
@@ -103,6 +136,12 @@ public class TripService {
             .orElseThrow(() ->
                     new IllegalArgumentException("Trip not found")
             );
+
+    if (!AuthenticatedUser.getUserId().equals(trip.getRiderId())) {
+        throw new org.springframework.security.access.AccessDeniedException("Rider does not own this trip");
+    }
+
+    if (trip.getStatus() == TripStatus.MATCHING) return trip;
 
     trip.startMatching();
 
@@ -135,6 +174,7 @@ public class TripService {
 }
 
     public Trip rejectDriver(String tripId, String driverId) {
+        driverId = resolveDriverId(driverId);
         var trip = getTrip(tripId);
         trip.requireMatchingDriver(driverId);
         matchingService.decline(tripId, driverId);
@@ -153,7 +193,9 @@ public class TripService {
     }
 
     public Trip completeTrip(String tripId, String driverId) {
+        driverId = resolveDriverId(driverId);
         var trip = getTrip(tripId);
+        if (trip.getStatus() == TripStatus.COMPLETE || trip.getStatus() == TripStatus.PAID) return trip;
         trip.complete(driverId);
         Trip savedTrip = tripRepository.save(trip);
 
@@ -181,13 +223,19 @@ public class TripService {
     }
 
     public Trip pickedUp(String tripId, String driverId) {
+        driverId = resolveDriverId(driverId);
         Trip trip = getTrip(tripId);
+        if (trip.getStatus() == TripStatus.INPROGRESS && driverId.equals(trip.getDriverId())) return trip;
         trip.pickedUp(driverId);
         return tripRepository.save(trip);
     }
 
     public Trip cancelTrip(String tripId) {
         var trip = getTrip(tripId);
+        String actor = AuthenticatedUser.getUserId();
+        if (!actor.equals(trip.getRiderId()) && !actor.equals(trip.getDriverId())) {
+            throw new org.springframework.security.access.AccessDeniedException("User is not assigned to this trip");
+        }
         if (trip.getStatus() == TripStatus.MATCHING && trip.getDriverId() != null) {
             matchingService.decline(tripId, trip.getDriverId());
         }
@@ -199,5 +247,23 @@ public class TripService {
         var trip = getTrip(tripId);
         trip.markMatchingFailed();
         return tripRepository.save(trip);
+    }
+
+    public Trip markPaid(String tripId) {
+        Trip trip = getTrip(tripId);
+        trip.markPaid();
+        return tripRepository.save(trip);
+    }
+
+    private String resolveDriverId(String requestedDriverId) {
+        try {
+            String authenticated = AuthenticatedUser.getUserId();
+            if (requestedDriverId != null && !authenticated.equals(requestedDriverId)) {
+                throw new org.springframework.security.access.AccessDeniedException("Driver identity does not match token");
+            }
+            return authenticated;
+        } catch (IllegalStateException ignored) {
+            return requestedDriverId;
+        }
     }
 }

@@ -42,4 +42,5 @@ public class MatchingSessionDocument {
 
     private Instant createdAt;
     private Instant expiresAt;
+    private Instant matchingExpiresAt;
 }

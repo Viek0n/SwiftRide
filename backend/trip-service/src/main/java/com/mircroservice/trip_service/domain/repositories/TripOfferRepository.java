@@ -13,6 +13,8 @@ public interface TripOfferRepository {
 
     Optional<TripOffer> findByTripId(String tripId);
 
+    Optional<TripOffer> findByTripIdAndDriverId(String tripId, String driverId);
+
     List<TripOffer> getAllByTripId(String tripId);
 
     List<TripOffer> getAllBydDriverId(String tripId);

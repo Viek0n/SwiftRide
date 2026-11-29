@@ -21,6 +21,8 @@ public interface ActiveDriverRepository {
 
     boolean updateStatus(String userId, ActiveStage stage);
 
+    boolean transitionStatusIf(String userId, ActiveStage expected, ActiveStage next);
+
     boolean existsByUserId(String id);
 
     void deleteById(String id);

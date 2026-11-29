@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.ResponseEntity;
 
 import com.mircroservice.payment_service.api.PaymentRoute;
 import com.mircroservice.payment_service.application.dto.PaymentStatusResponse;
@@ -26,5 +27,13 @@ public class BillController {
             @PathVariable String tripId,
             @RequestHeader("X-Rider-Id") String riderId) {
         return paymentService.getStatus(tripId, riderId);
+    }
+
+    @GetMapping(PaymentRoute.PAYMENT_BY_TRIP + "/wait")
+    public ResponseEntity<PaymentStatusResponse> waitForPayment(
+            @PathVariable String tripId,
+            @RequestHeader("X-Rider-Id") String riderId) {
+        PaymentStatusResponse status = paymentService.waitForStatus(tripId, riderId);
+        return status == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(status);
     }
 }

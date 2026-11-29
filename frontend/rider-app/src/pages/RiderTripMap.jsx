@@ -36,6 +36,7 @@ async function api(path, options = {}) {
       ...(options.headers || {}),
     },
   });
+  if (response.status === 204) return null;
   const text = await response.text();
   let body = {};
   if (text) {
@@ -125,6 +126,7 @@ export default function RiderTripMap({ navigate }) {
   const routeCoordinatesRef = useRef(null);
   const [error, setError] = useState("");
   const [paymentUrl, setPaymentUrl] = useState("");
+  const [bill, setBill] = useState(null);
   const [isCreatingTrip, setIsCreatingTrip] = useState(false);
   const [isConfirmingTrip, setIsConfirmingTrip] = useState(false);
   const [isRejectingTrip, setIsRejectingTrip] = useState(false);
@@ -198,12 +200,17 @@ export default function RiderTripMap({ navigate }) {
   }, [mapLoaded, routeCoordinates]);
 
   useEffect(() => {
-    if (phase !== "waiting" && phase !== "assigned" && phase !== "inprogress") return;
+    if (phase !== "waiting" && phase !== "assigned" && phase !== "inprogress" && phase !== "payment") return;
     const tripId = trip?.id;
     if (!tripId) return;
-    const timer = window.setInterval(async () => {
+    let cancelled = false;
+    const poll = async () => {
       try {
-        const current = await api(`/trips/${tripId}`);
+        const current = await api(`/trips/${tripId}/wait?sinceStatus=${encodeURIComponent(trip?.status || "")}`);
+        if (cancelled || !current) {
+          if (!cancelled) window.setTimeout(poll, 100);
+          return;
+        }
         setTrip(current);
         if (["MATCHINGFAIL", "CANCELLED"].includes(current.status)) setPhase("failed");
         if (current.status === "PICKUP") setPhase("assigned");
@@ -211,10 +218,34 @@ export default function RiderTripMap({ navigate }) {
         if (current.status === "COMPLETE") setPhase("payment");
         if (current.status === "PAID") setPhase("paid");
       } catch (requestError) {
+        if (requestError?.message?.includes("204")) return;
         setError(requestError.message);
       }
-    }, 2000);
-    return () => window.clearInterval(timer);
+      if (!cancelled && !["PAID", "CANCELLED", "MATCHINGFAIL"].includes(trip?.status)) poll();
+    };
+    poll();
+    return () => { cancelled = true; };
+  }, [phase, trip?.id, trip?.status]);
+
+  useEffect(() => {
+    if (phase !== "payment" || !trip?.id) return;
+    const riderId = getSession().user?.id;
+    if (!riderId) return;
+    let cancelled = false;
+    const waitForBill = async () => {
+      try {
+        const currentBill = await api(`/payments/${trip.id}/wait`, {
+          headers: { "X-Rider-Id": riderId },
+        });
+        if (cancelled) return;
+        if (currentBill) setBill(currentBill);
+        else window.setTimeout(waitForBill, 100);
+      } catch (requestError) {
+        if (!cancelled) setError(requestError.message);
+      }
+    };
+    waitForBill();
+    return () => { cancelled = true; };
   }, [phase, trip?.id]);
 
   async function locateSelf() {
@@ -274,6 +305,8 @@ export default function RiderTripMap({ navigate }) {
         setRouteCoordinates([[pickup.longitude, pickup.latitude], [destination.longitude, destination.latitude]]);
       }
       setTrip(requestedTrip);
+      setBill(null);
+      setPaymentUrl("");
       setPhase("confirm");
     } catch (requestError) {
       setError(requestError.message);
@@ -287,12 +320,8 @@ export default function RiderTripMap({ navigate }) {
     setError("");
     setIsConfirmingTrip(true);
     try {
-      const matchingTrip = await api(`/trips/${trip.id}/confirm`, { method: "PATCH" });
+      const matchingTrip = await api(`/trips/${trip.id}/rider-accept`, { method: "PATCH" });
       setTrip(matchingTrip);
-      await api("/matching/match", {
-        method: "POST",
-        body: JSON.stringify({ tripId: trip.id, origin: pickup }),
-      });
       setPhase("waiting");
     } catch (requestError) {
       setError(requestError.message);
@@ -306,7 +335,7 @@ export default function RiderTripMap({ navigate }) {
     setError("");
     setIsRejectingTrip(true);
     try {
-      await api(`/trips/${trip.id}/driver-reject`, { method: "POST" });
+      await api(`/trips/${trip.id}/rider-reject`, { method: "POST" });
       setTrip(null);
       setPhase("form");
     } catch (requestError) {
@@ -320,7 +349,7 @@ export default function RiderTripMap({ navigate }) {
     if (!trip?.id) return;
     setError("");
     try {
-      await api(`/trips/${trip.id}/cancel`, { method: "PATCH" });
+      await api(`/trips/${trip.id}/rider-cancel`, { method: "PATCH" });
       setTrip(null);
       setPhase("form");
     } catch (requestError) {
@@ -329,6 +358,7 @@ export default function RiderTripMap({ navigate }) {
   }
 
   async function openPayment() {
+    if (!bill) return;
     try {
       const session = getSession();
       const result = await api(`/payments/${trip.id}/checkout`, {
@@ -419,8 +449,8 @@ export default function RiderTripMap({ navigate }) {
           {phase === "failed" && <><strong>Không tìm được tài xế</strong><p>Chuyến đi thất bại hoặc hết hạn.</p><button className="button button-primary" onClick={() => { setTrip(null); setPhase("form"); }}>Quay lại bản đồ</button></>}
           {phase === "assigned" && <><strong>Tài xế đang đến đón</strong><p>Chuyến {trip?.id} · Trạng thái {trip?.status}</p></>}
           {phase === "inprogress" && <><strong>Chuyến đi đang diễn ra</strong><p>Đang di chuyển đến điểm đến.</p></>}
-          {phase === "payment" && <><strong>Chuyến đi đã hoàn thành</strong><p>Thanh toán để hoàn tất chuyến.</p><button className="button button-primary" onClick={openPayment}>{paymentUrl ? "Mở lại thanh toán" : "Thanh toán"}</button></>}
-          {phase === "paid" && <><strong>Thanh toán thành công</strong><p>Cảm ơn bạn đã sử dụng SwiftRide.</p><button className="button button-primary" onClick={() => { setTrip(null); setPhase("form"); }}>Đặt chuyến mới</button></>}
+          {phase === "payment" && <><strong>{bill ? "Chuyến đi đã hoàn thành" : "Đang chuẩn bị hóa đơn"}</strong><p>{bill ? "Thanh toán để hoàn tất chuyến." : "Hệ thống thanh toán đang tạo hóa đơn..."}</p><button className="button button-primary" disabled={!bill} onClick={openPayment}>{paymentUrl ? "Mở lại thanh toán" : "Thanh toán"}</button></>}
+          {phase === "paid" && <><strong>Thanh toán thành công</strong><p>Cảm ơn bạn đã sử dụng SwiftRide.</p><button className="button button-primary" onClick={() => { setTrip(null); setBill(null); setPaymentUrl(""); setPhase("form"); }}>Đặt chuyến mới</button></>}
         </div>
       )}
     </section>

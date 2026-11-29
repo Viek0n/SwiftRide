@@ -59,6 +59,13 @@ public class ActiveDriverMongoRepository implements ActiveDriverRepository {
     }
 
     @Override
+    public boolean transitionStatusIf(String userId, ActiveStage expected, ActiveStage next) {
+        Query query = new Query(Criteria.where("userId").is(userId).and("activeStage").is(expected));
+        Update update = new Update().set("activeStage", next);
+        return mongoTemplate.updateFirst(query, update, ActiveDriverDocument.class).getModifiedCount() > 0;
+    }
+
+    @Override
     public boolean updatePosition(
         String userId,
         Position position
@@ -123,16 +130,19 @@ public class ActiveDriverMongoRepository implements ActiveDriverRepository {
         Query query = new Query(Criteria.where("userId").is(driverId)
                 .and("activeStage").is(ActiveStage.ONLINE));
         Update update = new Update()
-                .set("activeStage", ActiveStage.MATCH_FOUND);
+                .set("activeStage", ActiveStage.MATCH_FOUND)
+                .set("reservedTripId", tripId);
         return mongoTemplate.updateFirst(query, update, ActiveDriverDocument.class).getModifiedCount() > 0;
     }
 
     @Override
     public boolean releaseDriverIfReservedForTrip(String driverId, String tripId) {
         Query query = new Query(Criteria.where("userId").is(driverId)
-                .and("activeStage").is(ActiveStage.MATCH_FOUND));
+                .and("activeStage").is(ActiveStage.MATCH_FOUND)
+                .and("reservedTripId").is(tripId));
         Update update = new Update()
-                .set("activeStage", ActiveStage.ONLINE);
+                .set("activeStage", ActiveStage.ONLINE)
+                .unset("reservedTripId");
         return mongoTemplate.updateFirst(query, update, ActiveDriverDocument.class).getModifiedCount() > 0;
     }
 

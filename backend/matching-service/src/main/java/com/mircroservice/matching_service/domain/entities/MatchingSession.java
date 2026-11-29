@@ -36,6 +36,7 @@ public class MatchingSession {
 
     private Instant createdAt;
     private Instant expiresAt;
+    private Instant matchingExpiresAt;
 
     public MatchingSession(
         String tripId,
@@ -51,6 +52,7 @@ public class MatchingSession {
         this.status = MatchingStatus.SEARCHING;
         this.createdAt = Instant.now();
         this.expiresAt = this.createdAt.plus(MatchingConstant.MATCHING_LIVE_DURATION);
+        this.matchingExpiresAt = this.expiresAt;
     }
 
     public void startWaiting(

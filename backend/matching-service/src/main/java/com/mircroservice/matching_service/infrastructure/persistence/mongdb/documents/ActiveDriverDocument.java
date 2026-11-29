@@ -2,6 +2,8 @@ package com.mircroservice.matching_service.infrastructure.persistence.mongdb.doc
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
+import org.springframework.data.mongodb.core.index.GeoSpatialIndexed;
+import org.springframework.data.mongodb.core.index.GeoSpatialIndexType;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.mongodb.core.mapping.FieldType;
@@ -21,5 +23,7 @@ public class ActiveDriverDocument {
     private String userId;
 
     private ActiveStage activeStage;
+    private String reservedTripId;
+    @GeoSpatialIndexed(type = GeoSpatialIndexType.GEO_2DSPHERE)
     private GeoJsonPoint activePosition;
 }

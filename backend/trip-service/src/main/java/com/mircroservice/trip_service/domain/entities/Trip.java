@@ -108,8 +108,14 @@ public class Trip {
     }
 
     public void markMatchingFailed() {
+        if (status == TripStatus.MATCHINGFAIL) return;
         transitionTo(currentState().markMatchingFailed());
         this.driverId = null;
+    }
+
+    public void markPaid() {
+        if (status == TripStatus.PAID) return;
+        transitionTo(currentState().paid());
     }
 
     public void requireMatchingDriver(String driverId) {

@@ -1,6 +1,7 @@
 package com.mircroservice.matching_service.application.usecases.matching;
 
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DuplicateKeyException;
 
 import com.mircroservice.matching_service.application.service.MatchingWorkflowService;
 import com.mircroservice.matching_service.domain.constants.MatchingConstant;
@@ -19,8 +20,13 @@ public class MatchingRiderWithDriver {
     private final MatchingWorkflowService workflowService;
 
     public void execute(Position riderPosition, String tripId) {
-        if (sessionRepository.findByTripId(tripId).isPresent())
+        var existing = sessionRepository.findByTripId(tripId);
+        if (existing.isPresent()) {
+            if (existing.get().getStatus() == MatchingStatus.SEARCHING) {
+                workflowService.tryNextDriver(existing.get().getId());
+            }
             return;
+        }
 
         MatchingSession session = new MatchingSession(
             tripId,
@@ -28,7 +34,12 @@ public class MatchingRiderWithDriver {
             MatchingConstant.MAX_MATCHING_ATTEMPT
         );
 
-        MatchingSession savedSession = sessionRepository.save(session);
+        MatchingSession savedSession;
+        try {
+            savedSession = sessionRepository.save(session);
+        } catch (DuplicateKeyException duplicate) {
+            return;
+        }
 
         workflowService.tryNextDriver(savedSession.getId());
     }

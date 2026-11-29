@@ -4,6 +4,7 @@ import java.net.URI;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -44,12 +45,20 @@ public class TripController {
     public Trip getTrip(
         @PathVariable("tripId") String tripId
     ) {
-        return tripService.getTrip(tripId);
+        return tripService.getTripForCurrentUser(tripId);
+    }
+
+    @GetMapping(TripRoute.GET + "/wait")
+    public ResponseEntity<Trip> waitForTripChange(
+            @PathVariable("tripId") String tripId,
+            @RequestParam(required = false) String sinceStatus) {
+        Trip trip = tripService.waitForTripChange(tripId, sinceStatus);
+        return trip == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(trip);
     }
 
     @GetMapping
     public List<Trip> getTripsForRider(
-        @RequestParam String riderId
+        @RequestParam(required = false) String riderId
     ) {
         return tripService.getTripsForRider(riderId);
     }

@@ -16,6 +16,8 @@ public interface MatchingSessionRepository {
 
     Optional<MatchingSession> findByCurrentOfferId(String offerId);
 
+    List<MatchingSession> findSearchingSessions();
+
     boolean startWaitingIfSearching(
         String sessionId,
         String driverId,
@@ -26,6 +28,8 @@ public interface MatchingSessionRepository {
     boolean markMatchedIfWaiting(String offerId);
 
     boolean markSearchingIfWaiting(String offerId);
+
+    boolean markFailedIfActive(String sessionId);
 
     List<MatchingSession> findExpiredSessions(Instant now);
 }

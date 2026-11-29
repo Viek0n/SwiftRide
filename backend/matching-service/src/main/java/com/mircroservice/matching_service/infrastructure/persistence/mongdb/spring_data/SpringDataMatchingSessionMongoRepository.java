@@ -6,6 +6,7 @@ import com.mircroservice.matching_service.infrastructure.persistence.mongdb.docu
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import com.mircroservice.matching_service.domain.enumerators.MatchingStatus;
 
 public interface SpringDataMatchingSessionMongoRepository
         extends MongoRepository<MatchingSessionDocument, String> {
@@ -14,4 +15,6 @@ public interface SpringDataMatchingSessionMongoRepository
     List<MatchingSessionDocument> findByExpiresAtBeforeAndStatus(
             Instant expiresAt,
             com.mircroservice.matching_service.domain.enumerators.MatchingStatus status);
+
+    List<MatchingSessionDocument> findTop100ByStatusOrderByCreatedAtAsc(MatchingStatus status);
 }
