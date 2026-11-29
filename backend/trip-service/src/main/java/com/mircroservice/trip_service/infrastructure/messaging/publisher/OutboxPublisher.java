@@ -12,7 +12,6 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mircroservice.trip_service.domain.repositories.OutboxRepository;
 import com.mircroservice.trip_service.infrastructure.config.RabbitMQConfig;
 import com.mircroservice.trip_service.infrastructure.documents.OutboxDocument;
@@ -28,7 +27,6 @@ public class OutboxPublisher {
 
     private final OutboxRepository outboxRepository;
     private final RabbitTemplate rabbitTemplate;
-    private final ObjectMapper objectMapper;
     private final MongoTemplate mongoTemplate;
 
     @Scheduled(fixedDelay = 1000)
@@ -62,16 +60,15 @@ public class OutboxPublisher {
     private void publish(OutboxDocument event) throws Exception {
 
         String routingKey = getRoutingKey(event.getEventType());
-
-        String json = objectMapper.writeValueAsString(event.getPayload());
+        String exchange = getExchange(event.getEventType());
 
         CorrelationData correlationData =
                 new CorrelationData(UUID.randomUUID().toString());
 
         rabbitTemplate.convertAndSend(
-                RabbitMQConfig.TRIP_EXCHANGE,
+                exchange,
                 routingKey,
-                json,
+                event.getPayload(),
                 correlationData
         );
 
@@ -106,6 +103,17 @@ public class OutboxPublisher {
         return switch (eventType) {
             case "TripConfirmed" -> "trip.confirmed";
             case "TripCompleted" -> "trip.completed";
+            case "OfferExpired" -> "offer.expired";
+            default -> throw new IllegalArgumentException(
+                    "Unknown event type: " + eventType
+            );
+        };
+    }
+
+    private String getExchange(String eventType) {
+        return switch (eventType) {
+            case "OfferExpired" -> RabbitMQConfig.MATCHING_EXCHANGE;
+            case "TripConfirmed", "TripCompleted" -> RabbitMQConfig.TRIP_EXCHANGE;
             default -> throw new IllegalArgumentException(
                     "Unknown event type: " + eventType
             );

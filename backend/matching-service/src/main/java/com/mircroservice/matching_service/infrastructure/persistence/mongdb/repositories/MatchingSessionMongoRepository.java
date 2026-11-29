@@ -105,5 +105,5 @@ public class MatchingSessionMongoRepository implements MatchingSessionRepository
                 .map(mapper::toDomain)
                 .toList();
     }
-    
+
 }

@@ -5,7 +5,6 @@ import java.util.Map;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mircroservice.matching_service.application.service.MatchingWorkflowService;
 import com.mircroservice.matching_service.domain.enumerators.ActiveStage;
 import com.mircroservice.matching_service.domain.repositories.ActiveDriverRepository;
@@ -16,21 +15,19 @@ import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 public class OfferEventsListener {
-    private final ObjectMapper objectMapper;
     private final MatchingSessionRepository sessions;
     private final ActiveDriverRepository drivers;
     private final MatchingWorkflowService workflow;
 
     @RabbitListener(queues = "matching.offer.rejected")
-    public void onRejected(String payload) { retry(payload); }
+    public void onRejected(Map<String, Object> event) { retry(event); }
 
     @RabbitListener(queues = "matching.offer.expired")
-    public void onExpired(String payload) { retry(payload); }
+    public void onExpired(Map<String, Object> event) { retry(event); }
 
     @RabbitListener(queues = "matching.offer.accepted")
-    public void onAccepted(String payload) {
+    public void onAccepted(Map<String, Object> event) {
         try {
-            Map<?, ?> event = objectMapper.readValue(payload, Map.class);
             String offerId = (String) event.get("offerId");
             var session = sessions.findByCurrentOfferId(offerId).orElse(null);
             if (session == null || !sessions.markMatchedIfWaiting(offerId)) return;
@@ -41,9 +38,8 @@ public class OfferEventsListener {
         }
     }
 
-    private void retry(String payload) {
+    private void retry(Map<String, Object> event) {
         try {
-            Map<?, ?> event = objectMapper.readValue(payload, Map.class);
             String offerId = (String) event.get("offerId");
             var session = sessions.findByCurrentOfferId(offerId).orElse(null);
             if (session == null || !sessions.markSearchingIfWaiting(offerId)) return;

@@ -20,8 +20,6 @@ public class RabbitMQConfig {
     public static final String TRIP_DRIVER_FOUND_QUEUE = "trip.driver.found";
     public static final String TRIP_PAYMENT_SETTLED_QUEUE = "trip.payment.settled";
 
-    public static final String TRIP_CONFIRMED_QUEUE ="trip.confirmed.queue";
-
     public static final String TRIP_CONFIRMED_ROUTING_KEY = "trip.confirmed";
 
     @Bean
@@ -32,22 +30,6 @@ public class RabbitMQConfig {
     @Bean
     public DirectExchange tripExchange() {
         return new DirectExchange(TRIP_EXCHANGE, true, false);
-    }
-
-    @Bean
-    public Queue tripConfirmedQueue() {
-        return new Queue(TRIP_CONFIRMED_QUEUE, true);
-    }
-
-    @Bean
-    public Binding tripConfirmedBinding(
-            Queue tripConfirmedQueue,
-            @Qualifier("tripExchange") DirectExchange tripExchange) {
-
-        return BindingBuilder
-                .bind(tripConfirmedQueue)
-                .to(tripExchange)
-                .with(TRIP_CONFIRMED_ROUTING_KEY);
     }
 
     @Bean

@@ -12,9 +12,5 @@ public interface SpringDataMatchingSessionMongoRepository
         extends MongoRepository<MatchingSessionDocument, String> {
     Optional<MatchingSessionDocument> findByTripId(String tripId);
     Optional<MatchingSessionDocument> findByCurrentOfferId(String offerId);
-    List<MatchingSessionDocument> findByExpiresAtBeforeAndStatus(
-            Instant expiresAt,
-            com.mircroservice.matching_service.domain.enumerators.MatchingStatus status);
-
     List<MatchingSessionDocument> findTop100ByStatusOrderByCreatedAtAsc(MatchingStatus status);
 }

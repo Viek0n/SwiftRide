@@ -13,8 +13,6 @@ import com.mircroservice.payment_service.application.dto.PaymentSettledEvent;
 import com.mircroservice.payment_service.domain.entities.Bill;
 import com.mircroservice.payment_service.domain.entities.PaymentOutboxEvent;
 import com.mircroservice.payment_service.domain.repositories.BillRepository;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.ObjectMapper;
 
 //Đọc outbox và phát sự kiện PaymentSettled ra RabbitMQ. 
 // Nó định kỳ kiểm tra cơ sở dữ liệu để tìm các sự kiện thanh toán chưa được xuất bản và gửi chúng đến RabbitMQ.
@@ -23,15 +21,12 @@ import tools.jackson.databind.ObjectMapper;
 public class PaymentSettledOutboxPublisher {
     private final BillRepository bills;
     private final RabbitTemplate rabbitTemplate;
-    private final ObjectMapper objectMapper;
 
     public PaymentSettledOutboxPublisher(
             BillRepository bills,
-            RabbitTemplate rabbitTemplate,
-            ObjectMapper objectMapper) {
+            RabbitTemplate rabbitTemplate) {
         this.bills = bills;
         this.rabbitTemplate = rabbitTemplate;
-        this.objectMapper = objectMapper;
     }
 
     @Scheduled(fixedDelayString = "${swift-ride.messaging.outbox-poll-ms:1000}")
@@ -58,18 +53,11 @@ public class PaymentSettledOutboxPublisher {
                 event.getCurrency(),
                 event.getGatewayTransactionId(),
                 event.getOccurredAt());
-        String json;
-        try {
-            json = objectMapper.writeValueAsString(payload);
-        } catch (JacksonException ex) {
-            throw new IllegalStateException("Could not serialize PaymentSettled event " + event.getEventId(), ex);
-        }
-
         CorrelationData correlation = new CorrelationData(event.getEventId());
         rabbitTemplate.convertAndSend(
                 RabbitMessagingConfiguration.EVENTS_EXCHANGE,
                 RabbitMessagingConfiguration.PAYMENT_SETTLED_ROUTING_KEY,
-                json,
+                payload,
                 correlation);
         try {
             CorrelationData.Confirm confirm = correlation.getFuture().get(5, TimeUnit.SECONDS);

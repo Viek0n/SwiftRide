@@ -5,26 +5,21 @@ import java.util.Map;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mircroservice.matching_service.application.usecases.matching.MatchingRiderWithDriver;
 import com.mircroservice.matching_service.domain.value_objects.Position;
 
 @Component
 public class TripConfirmedListener {
     private final MatchingRiderWithDriver matchingUseCase;
-    private final ObjectMapper objectMapper;
 
     public TripConfirmedListener(
-            MatchingRiderWithDriver matchingUseCase,
-            ObjectMapper objectMapper) {
+            MatchingRiderWithDriver matchingUseCase) {
         this.matchingUseCase = matchingUseCase;
-        this.objectMapper = objectMapper;
     }
 
     @RabbitListener(queues = "matching.trip.confirmed")
-    public void onTripConfirmed(String payload) {
+    public void onTripConfirmed(Map<String, Object> event) {
         try {
-            Map<?, ?> event = objectMapper.readValue(payload, Map.class);
             String tripId = (String) event.get("tripId");
             Object fromValue = event.get("from");
             Position position;

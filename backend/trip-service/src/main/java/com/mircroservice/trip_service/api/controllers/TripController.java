@@ -14,11 +14,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.mircroservice.trip_service.application.dto.DriverAssignmentRequest;
 import com.mircroservice.trip_service.application.dto.TripCreateRequest;
 import com.mircroservice.trip_service.domain.entities.Trip;
 import com.mircroservice.trip_service.infrastructure.services.TripService;
 import com.mircroservice.trip_service.api.TripRoute;
+import com.mircroservice.trip_service.api.security.AuthenticatedUser;
 
 import jakarta.validation.Valid;
 
@@ -78,18 +78,16 @@ public class TripController {
 
     @PatchMapping(TripRoute.DRIVER_ACCEPT)
     public Trip acceptTrip(
-        @PathVariable("tripId") String tripId,
-        @Valid @RequestBody DriverAssignmentRequest request
+        @PathVariable("tripId") String tripId
     ) {
-        return tripService.assignDriver(tripId, request.driverId());
+        return tripService.assignDriver(tripId, AuthenticatedUser.getUserId());
     }
 
     @PatchMapping(TripRoute.DRIVER_REJECT)
     public Trip rejectDriver(
-        @PathVariable("tripId") String tripId,
-        @Valid @RequestBody DriverAssignmentRequest request
+        @PathVariable("tripId") String tripId
     ) {
-        return tripService.rejectDriver(tripId, request.driverId());
+        return tripService.rejectDriver(tripId, AuthenticatedUser.getUserId());
     }
 
     @PatchMapping(TripRoute.MATCH_FOUND)
@@ -109,18 +107,16 @@ public class TripController {
 
     @PostMapping(TripRoute.PICKEDUP)
     public Trip pickedUp(
-        @PathVariable("tripId") String tripId,
-        @Valid @RequestBody DriverAssignmentRequest request
+        @PathVariable("tripId") String tripId
     ) {
-        return tripService.pickedUp(tripId, request.driverId());
+        return tripService.pickedUp(tripId, AuthenticatedUser.getUserId());
     }
 
     @PatchMapping(TripRoute.COMPLETE)
     public Trip completeTrip(
-        @PathVariable("tripId") String tripId,
-        @Valid @RequestBody DriverAssignmentRequest request
+        @PathVariable("tripId") String tripId
     ) {
-        return tripService.completeTrip(tripId, request.driverId());
+        return tripService.completeTrip(tripId, AuthenticatedUser.getUserId());
     }
 
     @PatchMapping(TripRoute.DRIVER_CANCEL)

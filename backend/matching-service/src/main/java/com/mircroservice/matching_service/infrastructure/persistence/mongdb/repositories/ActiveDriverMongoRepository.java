@@ -99,7 +99,7 @@ public class ActiveDriverMongoRepository implements ActiveDriverRepository {
         Query query = new Query();
 
         query.addCriteria(
-            Criteria.where("activeStage").is(ActiveStage.ONLINE)
+            Criteria.where("activeStage").is(ActiveStage.MATCHING)
         );
 
         if (excludedDriverIds != null && !excludedDriverIds.isEmpty()) {
@@ -128,7 +128,7 @@ public class ActiveDriverMongoRepository implements ActiveDriverRepository {
     @Override 
     public Boolean tryReserveDriver(String driverId, String tripId){
         Query query = new Query(Criteria.where("userId").is(driverId)
-                .and("activeStage").is(ActiveStage.ONLINE));
+                .and("activeStage").is(ActiveStage.MATCHING));
         Update update = new Update()
                 .set("activeStage", ActiveStage.MATCH_FOUND)
                 .set("reservedTripId", tripId);

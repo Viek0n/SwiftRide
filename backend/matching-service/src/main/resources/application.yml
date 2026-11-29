@@ -12,6 +12,13 @@ spring:
     username: guest
     password: guest
     virtual-host: /
+    publisher-confirm-type: correlated
+    publisher-returns: true
+
+  task:
+    scheduling:
+      pool:
+        size: 4
 
   mongodb:
     uri: ${MONGODB_URI}

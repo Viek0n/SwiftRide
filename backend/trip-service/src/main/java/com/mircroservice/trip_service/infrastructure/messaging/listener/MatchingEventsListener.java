@@ -6,7 +6,6 @@ import java.time.Instant;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mircroservice.trip_service.infrastructure.services.TripService;
 import com.mircroservice.trip_service.domain.entities.TripOffer;
 import com.mircroservice.trip_service.domain.repositories.TripOfferRepository;
@@ -17,13 +16,11 @@ import lombok.AllArgsConstructor;
 @Component
 public class MatchingEventsListener {
     private final TripService tripService;
-    private final ObjectMapper objectMapper;
     private final TripOfferRepository offerRepository;
 
     @RabbitListener(queues = "trip.matching.failed")
-    public void onMatchingFailed(String payload) {
+    public void onMatchingFailed(Map<String, Object> event) {
         try {
-            Map<?, ?> event = objectMapper.readValue(payload, Map.class);
             tripService.markMatchingFailed((String) event.get("tripId"));
         } catch (Exception exception) {
             throw new IllegalStateException("Could not process MatchingFailed event", exception);
@@ -31,9 +28,8 @@ public class MatchingEventsListener {
     }
 
     @RabbitListener(queues = "trip.driver.accepted")
-    public void onDriverAccepted(String payload) {
+    public void onDriverAccepted(Map<String, Object> event) {
         try {
-            Map<?, ?> event = objectMapper.readValue(payload, Map.class);
             tripService.assignAcceptedDriver(
                     (String) event.get("tripId"),
                     (String) event.get("driverId"));
@@ -43,9 +39,8 @@ public class MatchingEventsListener {
     }
 
     @RabbitListener(queues = "trip.driver.found")
-    public void onDriverFound(String payload) {
+    public void onDriverFound(Map<String, Object> event) {
         try {
-            Map<?, ?> event = objectMapper.readValue(payload, Map.class);
             String tripId = (String) event.get("tripId");
             String driverId = (String) event.get("driverId");
             String offerId = (String) event.get("offerId");
@@ -64,9 +59,8 @@ public class MatchingEventsListener {
     }
 
     @RabbitListener(queues = "trip.payment.settled")
-    public void onPaymentSettled(String payload) {
+    public void onPaymentSettled(Map<String, Object> event) {
         try {
-            Map<?, ?> event = objectMapper.readValue(payload, Map.class);
             String tripId = (String) event.get("tripId");
             tripService.markPaid(tripId);
         } catch (IllegalStateException ignored) {
