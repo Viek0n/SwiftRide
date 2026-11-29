@@ -8,15 +8,13 @@ import org.springframework.stereotype.Component;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mircroservice.trip_service.infrastructure.services.TripService;
 
+import lombok.AllArgsConstructor;
+
+@AllArgsConstructor 
 @Component
 public class MatchingEventsListener {
     private final TripService tripService;
     private final ObjectMapper objectMapper;
-
-    public MatchingEventsListener(TripService tripService, ObjectMapper objectMapper) {
-        this.tripService = tripService;
-        this.objectMapper = objectMapper;
-    }
 
     @RabbitListener(queues = "trip.matching.failed")
     public void onMatchingFailed(String payload) {

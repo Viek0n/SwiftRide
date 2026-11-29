@@ -5,7 +5,6 @@ import java.util.concurrent.TimeUnit;
 
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -17,11 +16,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mircroservice.trip_service.domain.repositories.OutboxRepository;
 import com.mircroservice.trip_service.infrastructure.config.RabbitMQConfig;
 import com.mircroservice.trip_service.infrastructure.documents.OutboxDocument;
-import com.mircroservice.trip_service.infrastructure.repositories.OutboxMongoRepository;
+
+import lombok.AllArgsConstructor;
 
 import java.time.Instant;
 import java.util.UUID;
 
+@AllArgsConstructor 
 @Component
 public class OutboxPublisher {
 
@@ -30,21 +31,8 @@ public class OutboxPublisher {
     private final ObjectMapper objectMapper;
     private final MongoTemplate mongoTemplate;
 
-    public OutboxPublisher(
-            OutboxMongoRepository outboxRepository,
-            RabbitTemplate rabbitTemplate,
-            ObjectMapper objectMapper,
-            MongoTemplate mongoTemplate) {
-
-        this.outboxRepository = outboxRepository;
-        this.rabbitTemplate = rabbitTemplate;
-        this.objectMapper = objectMapper;
-        this.mongoTemplate = mongoTemplate;
-    }
-
     @Scheduled(fixedDelay = 1000)
     public void publishPendingEvents() {
-
         List<OutboxDocument> events =
                 outboxRepository.findTop100ByStatusOrderByCreatedAtAsc(
                         "PENDING"
@@ -66,7 +54,6 @@ public class OutboxPublisher {
                                 : event.getRetryCount() + 1
                 );
 
-                // Leave it PENDING so it can be retried.
                 outboxRepository.save(event);
             }
         }
@@ -98,8 +85,6 @@ public class OutboxPublisher {
                             + confirm.getReason()
             );
         }
-
-        // Mark as published only after broker confirmation.
         Query query = new Query(
                 Criteria.where("_id").is(event.getId())
                         .and("status").is("PENDING")

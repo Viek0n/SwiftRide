@@ -31,23 +31,33 @@ public class TripController {
     }
 
     @PostMapping
-    public ResponseEntity<Trip> createTrip(@Valid @RequestBody TripCreateRequest request) {
+    public ResponseEntity<Trip> createTrip(
+        @Valid @RequestBody TripCreateRequest request
+    ) {
         var trip = tripService.createTrip(request);
-        return ResponseEntity.created(URI.create("trips/" + trip.getId())).body(trip);
+        return ResponseEntity
+        .created(URI.create("trips/" + trip.getId()))
+        .body(trip);
     }
 
     @GetMapping(TripRoute.GET)
-    public Trip getTrip(@PathVariable("tripId") String tripId) {
+    public Trip getTrip(
+        @PathVariable("tripId") String tripId
+    ) {
         return tripService.getTrip(tripId);
     }
 
     @GetMapping
-    public List<Trip> getTripsForRider(@RequestParam String riderId) {
+    public List<Trip> getTripsForRider(
+        @RequestParam String riderId
+    ) {
         return tripService.getTripsForRider(riderId);
     }
 
     @PatchMapping(TripRoute.RIDER_ACCEPT)
-    public Trip confirmTrip(@PathVariable("tripId") String tripId) {
+    public Trip confirmTrip(
+        @PathVariable("tripId") String tripId
+    ) {
         return tripService.confirmTrip(tripId);
     }
 
@@ -55,22 +65,6 @@ public class TripController {
     public ResponseEntity<Void> rejectTrip(@PathVariable("tripId") String tripId) {
         tripService.rejectTrip(tripId);
         return ResponseEntity.noContent().build();
-    }
-
-    @PostMapping(TripRoute.PICKEDUP)
-    public Trip pickedUp(
-        @PathVariable("tripId") String tripId,
-        @Valid @RequestBody DriverAssignmentRequest request
-    ) {
-        return tripService.pickedUp(tripId, request.driverId());
-    }
-
-    @PostMapping(TripRoute.COMPLETE)
-    public Trip complete(
-        @PathVariable("tripId") String tripId,
-        @Valid @RequestBody DriverAssignmentRequest request
-    ) {
-        return tripService.completeTrip(tripId, request.driverId());
     }
 
     @PatchMapping(TripRoute.DRIVER_ACCEPT)
@@ -89,7 +83,30 @@ public class TripController {
         return tripService.rejectDriver(tripId, request.driverId());
     }
 
-    @PatchMapping("/{tripId}/dropoff")
+    @PatchMapping(TripRoute.MATCH_FOUND)
+    public Trip matchFound(
+        @PathVariable("tripId") String tripId
+    ) {
+        return tripService.markMatchingFailed(tripId);
+    }
+
+    @PatchMapping(TripRoute.MATCH_FAIL)
+    public Trip markMatchingFailed(
+        @PathVariable("tripId") String tripId
+    ) {
+        return tripService.markMatchingFailed(tripId);
+    }
+
+
+    @PostMapping(TripRoute.PICKEDUP)
+    public Trip pickedUp(
+        @PathVariable("tripId") String tripId,
+        @Valid @RequestBody DriverAssignmentRequest request
+    ) {
+        return tripService.pickedUp(tripId, request.driverId());
+    }
+
+    @PatchMapping(TripRoute.COMPLETE)
     public Trip completeTrip(
         @PathVariable("tripId") String tripId,
         @Valid @RequestBody DriverAssignmentRequest request
@@ -97,13 +114,13 @@ public class TripController {
         return tripService.completeTrip(tripId, request.driverId());
     }
 
-    @PatchMapping("/{tripId}/cancel")
-    public Trip cancelTrip(@PathVariable("tripId") String tripId) {
+    @PatchMapping(TripRoute.DRIVER_CANCEL)
+    public Trip driverCancelDTrip(@PathVariable("tripId") String tripId) {
         return tripService.cancelTrip(tripId);
     }
 
-    @PatchMapping("/{tripId}/matching-failed")
-    public Trip markMatchingFailed(@PathVariable("tripId") String tripId) {
-        return tripService.markMatchingFailed(tripId);
+    @PatchMapping(TripRoute.RIDER_CANCEL)
+    public Trip riderCancelTrip(@PathVariable("tripId") String tripId) {
+        return tripService.cancelTrip(tripId);
     }
 }

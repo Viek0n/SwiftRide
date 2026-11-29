@@ -1,4 +1,4 @@
-package com.mircroservice.matching_service.api.controllers;
+package com.mircroservice.trip_service.api.controllers;
 
 import java.util.List;
 
@@ -11,25 +11,19 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.mircroservice.matching_service.application.usecases.matching.TripOfferAcceptedUseCase;
-import com.mircroservice.matching_service.application.usecases.matching.TripOfferRejectedUseCase;
-import com.mircroservice.matching_service.domain.entities.TripOffer;
-import com.mircroservice.matching_service.domain.repositories.TripOfferRepository;
+import com.mircroservice.trip_service.api.exceptions.OfferExpiredException;
+import com.mircroservice.trip_service.domain.entities.TripOffer;
+import com.mircroservice.trip_service.domain.repositories.TripOfferRepository;
+import com.mircroservice.trip_service.api.TripRoute;
 
 @RestController
-@RequestMapping("api/trips-offer")
+@RequestMapping(TripRoute.BASE)
 public class TripOfferController {
     private final TripOfferRepository offerRepository;
-    private final TripOfferAcceptedUseCase acceptedUseCase;
-    private final TripOfferRejectedUseCase rejectedUseCase;
 
     public TripOfferController(
-            TripOfferRepository offerRepository,
-            TripOfferAcceptedUseCase acceptedUseCase,
-            TripOfferRejectedUseCase rejectedUseCase) {
+            TripOfferRepository offerRepository) {
         this.offerRepository = offerRepository;
-        this.acceptedUseCase = acceptedUseCase;
-        this.rejectedUseCase = rejectedUseCase;
     }
 
     @GetMapping("/me/offers")
@@ -42,27 +36,71 @@ public class TripOfferController {
                 .toList();
     }
 
-    @PostMapping("/{tripId}/driver-reject")
+    @PostMapping(TripRoute.DRIVER_REJECT)
     public ResponseEntity<TripOffer> reject(
             @PathVariable String tripId,
             @RequestHeader(value = "X-Driver-Id", required = false) String headerDriverId,
-            @RequestParam(value = "driverId", required = false) String paramDriverId) {
+            @RequestParam(value = "driverId", required = false) String paramDriverId
+        ) {
         String driverId = resolveDriverId(headerDriverId, paramDriverId);
         TripOffer offer = offerRepository.findByTripId(tripId)
                 .orElseThrow(() -> new IllegalArgumentException("Offer not found"));
-        rejectedUseCase.execute(offer.getId(), driverId);
+
+        // Validate ownership
+        if (!offer.getDriverId().equals(driverId)) {
+            throw new IllegalArgumentException(
+                "Offer does not belong to this driver");
+        }
+
+        // Validate offer
+        if (offer.isExpired()) {
+            throw new OfferExpiredException(offer.getId());
+        }
+
+        if (!offer.isPending()) {
+            throw new IllegalStateException(
+                "Offer is not pending");
+        }
+
+        //RabbitMQ - trip.rejected
+
+        // Continue matching.
         return ResponseEntity.ok(offerRepository.findById(offer.getId()).orElse(offer));
     }
 
-    @PostMapping("/{tripId}/driver-accept")
+    @PostMapping(TripRoute.DRIVER_ACCEPT)
     public ResponseEntity<TripOffer> accept(
-            @PathVariable String tripId,
-            @RequestHeader(value = "X-Driver-Id", required = false) String headerDriverId,
-            @RequestParam(value = "driverId", required = false) String paramDriverId) {
+        @PathVariable String tripId,
+        @RequestHeader(value = "X-Driver-Id", required = false) String headerDriverId,
+        @RequestParam(value = "driverId", required = false) String paramDriverId
+    ) {
         String driverId = resolveDriverId(headerDriverId, paramDriverId);
         TripOffer offer = offerRepository.findByTripId(tripId)
-                .orElseThrow(() -> new IllegalArgumentException("Offer not found"));
-        acceptedUseCase.execute(offer.getId(), driverId);
+                .orElseThrow(() -> new IllegalArgumentException("Offer not found"));;
+
+        // Validate ownership
+        if (!offer.getDriverId().equals(driverId)) {
+            throw new IllegalArgumentException(
+                "Offer does not belong to this driver");
+        }
+
+        // Validate offer
+        if (offer.isExpired()) {
+            throw new OfferExpiredException(offer.getId());
+        }
+
+        if (!offer.isPending()) {
+            throw new IllegalStateException(
+                "Offer is not pending");
+        }
+
+        
+        // Accept offer.
+        offer.accept();
+        offerRepository.save(offer);
+
+        //rabbitMQ - trip.accepted
+        
         return ResponseEntity.ok(offerRepository.findById(offer.getId()).orElse(offer));
     }
 

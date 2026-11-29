@@ -1,7 +1,6 @@
 package com.mircroservice.trip_service.domain.entities;
 
 import java.time.Instant;
-import java.util.UUID;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

@@ -5,6 +5,7 @@ import java.util.Set;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import com.mircroservice.matching_service.domain.enumerators.MatchingStatus;
@@ -24,6 +25,7 @@ public class MatchingSessionDocument {
     @Id 
     private String id;
 
+    @Indexed(unique = true)
     private String tripId;
 
     private GeoJsonPoint riderPosition;

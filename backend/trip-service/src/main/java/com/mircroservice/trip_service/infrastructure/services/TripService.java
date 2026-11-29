@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.mircroservice.trip_service.api.security.AuthenticatedUser;
 import com.mircroservice.trip_service.application.dto.TripCreateRequest;
-import com.mircroservice.trip_service.domain.entities.OutboxEvent;
 import com.mircroservice.trip_service.domain.entities.Trip;
 import com.mircroservice.trip_service.domain.repositories.OutboxRepository;
 import com.mircroservice.trip_service.domain.repositories.TripRepository;
@@ -20,7 +19,6 @@ import com.mircroservice.trip_service.domain.enums.TripStatus;
 import com.mircroservice.trip_service.domain.value_objects.TripRoute;
 import com.mircroservice.trip_service.infrastructure.clients.MatchingServiceClient;
 import com.mircroservice.trip_service.infrastructure.documents.OutboxDocument;
-import com.mircroservice.trip_service.infrastructure.messaging.events.TripMatchingRequestedEvent;
 
 @Service
 public class TripService {
@@ -101,29 +99,25 @@ public class TripService {
     @Transactional
     public Trip confirmTrip(String tripId) {
 
-    // 1. Find the trip
     Trip trip = tripRepository.findById(tripId)
             .orElseThrow(() ->
                     new IllegalArgumentException("Trip not found")
             );
 
-    // 2. Validate and change the trip state
-    trip.startMatching(); // Implement this domain operation according to your state machine.
+    trip.startMatching();
 
-    // 3. Save updated trip
     Trip savedTrip = tripRepository.save(trip);
 
-    // 4. Create event payload
     Map<String, Object> payload = Map.of(
             "eventId", UUID.randomUUID().toString(),
             "tripId", savedTrip.getId(),
-            "riderId", savedTrip.getRiderId(),
+            "price", savedTrip.getPrice(),
+            "distance", savedTrip.getDistance(),
             "from", savedTrip.getFrom(),
             "to", savedTrip.getTo(),
             "occurredAt", Instant.now().toString()
     );
 
-    // 5. Save event to outbox
     OutboxDocument event = OutboxDocument.builder()
             .id(UUID.randomUUID().toString())
             .aggregateType("Trip")

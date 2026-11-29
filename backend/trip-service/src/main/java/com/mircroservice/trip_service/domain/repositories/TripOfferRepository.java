@@ -1,9 +1,10 @@
-package com.mircroservice.matching_service.domain.repositories;
+package com.mircroservice.trip_service.domain.repositories;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
-import com.mircroservice.matching_service.domain.entities.TripOffer;
+import com.mircroservice.trip_service.domain.entities.TripOffer;
 
 public interface TripOfferRepository {
     TripOffer save(TripOffer offer);
@@ -21,4 +22,6 @@ public interface TripOfferRepository {
     boolean markRejectedIfPending(String offerId);
 
     boolean markExpiredIfPending(String offerId);
+
+    List<TripOffer> findExpiredOffers(Instant now);
 }

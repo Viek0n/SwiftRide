@@ -13,29 +13,17 @@ import com.mircroservice.matching_service.domain.constants.MatchingConstant;
 import com.mircroservice.matching_service.domain.dto.requests.TripOfferRequest;
 import com.mircroservice.matching_service.domain.entities.ActiveDriver;
 import com.mircroservice.matching_service.domain.entities.MatchingSession;
-import com.mircroservice.matching_service.domain.entities.TripOffer;
 import com.mircroservice.matching_service.domain.repositories.ActiveDriverRepository;
 import com.mircroservice.matching_service.domain.repositories.MatchingSessionRepository;
-import com.mircroservice.matching_service.domain.repositories.TripOfferRepository;
 
+import lombok.AllArgsConstructor;
+
+@AllArgsConstructor 
 @Service 
 public class MatchingWorkflowService {
     private final ActiveDriverRepository activeDriverRepository;
     private final MatchingSessionRepository sessionRepository;
-    private final TripOfferRepository offerRepository;
     private final RabbitTemplate rabbitTemplate;
-
-    public MatchingWorkflowService(
-        ActiveDriverRepository activeDriverRepository,
-        MatchingSessionRepository sessionRepository,
-        TripOfferRepository offerRepository,
-        RabbitTemplate rabbitTemplate
-    ){
-        this.activeDriverRepository = activeDriverRepository;
-        this.sessionRepository = sessionRepository;
-        this.offerRepository = offerRepository;
-        this.rabbitTemplate = rabbitTemplate;
-    }
 
     public void tryNextDriver(String sessionId) {
 
@@ -74,12 +62,7 @@ public class MatchingWorkflowService {
             return;
         }
 
-        TripOffer offer = new TripOffer(
-            session.getTripId(),
-            driver.getUserId()
-        );
-
-        offerRepository.save(offer);
+        //RabbitMQ - matching.driverfound
 
         session.startWaiting(
             driver.getUserId(),

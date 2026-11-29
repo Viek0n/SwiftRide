@@ -1,9 +1,9 @@
-package com.mircroservice.matching_service.infrastructure.persistence.mongdb.mappers;
+package com.mircroservice.trip_service.infrastructure.repositories;
 
 import org.springframework.stereotype.Component;
 
-import com.mircroservice.matching_service.domain.entities.TripOffer;
-import com.mircroservice.matching_service.infrastructure.persistence.mongdb.documents.TripOfferDocument;
+import com.mircroservice.trip_service.domain.entities.TripOffer;
+import com.mircroservice.trip_service.infrastructure.documents.TripOfferDocument;
 
 @Component
 public class TripOfferDocumentMapper {

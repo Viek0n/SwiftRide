@@ -1,10 +1,10 @@
-package com.mircroservice.matching_service.domain.entities;
+package com.mircroservice.trip_service.domain.entities;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
 
-import com.mircroservice.matching_service.domain.constants.MatchingConstant;
-import com.mircroservice.matching_service.domain.enumerators.OfferStatus;
+import com.mircroservice.trip_service.domain.constants.TripOfferConstant;
+import com.mircroservice.trip_service.domain.enums.TripOfferStatus;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -20,7 +20,7 @@ public class TripOffer {
     private String tripId;
     private String driverId;
 
-    private OfferStatus status;
+    private TripOfferStatus status;
 
     private Instant createdAt;
     private Instant expiresAt;
@@ -31,9 +31,9 @@ public class TripOffer {
     ) {
         this.tripId = tripId;
         this.driverId = driverId;
-        this.status = OfferStatus.PENDING;
+        this.status = TripOfferStatus.PENDING;
         this.createdAt = Instant.now();
-        this.expiresAt = createdAt.plus(MatchingConstant.OFFER_LIVE_DURATION);
+        this.expiresAt = createdAt.plus(TripOfferConstant.OFFER_LIVE_DURATION);
     }
 
     public boolean isExpired(){
@@ -41,37 +41,37 @@ public class TripOffer {
     }
 
     public boolean isPending(){
-        return this.status == OfferStatus.PENDING;
+        return this.status == TripOfferStatus.PENDING;
     }
     
     public void accept() {
-        if (status != OfferStatus.PENDING) {
+        if (status != TripOfferStatus.PENDING) {
             throw new IllegalStateException(
                 "Offer is no longer pending"
             );
         }
 
-        status = OfferStatus.ACCEPTED;
+        status = TripOfferStatus.ACCEPTED;
     }
 
     public void reject() {
-        if (status != OfferStatus.PENDING) {
+        if (status != TripOfferStatus.PENDING) {
             throw new IllegalStateException(
                 "Offer is no longer pending"
             );
         }
 
-        status = OfferStatus.REJECTED;
+        status = TripOfferStatus.REJECTED;
     }
 
     public void expire() {
-        if (status != OfferStatus.PENDING) {
+        if (status != TripOfferStatus.PENDING) {
             throw new IllegalStateException(
                 "Offer is no longer pending"
             );
         }
 
-        status = OfferStatus.EXPIRED;
+        status = TripOfferStatus.EXPIRED;
     }
 
 }

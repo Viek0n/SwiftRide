@@ -1,6 +1,7 @@
-package com.mircroservice.matching_service.infrastructure.persistence.mongdb.repositories;
+package com.mircroservice.trip_service.infrastructure.repositories;
 
 import java.util.Optional;
+import java.time.Instant;
 import java.util.List;
 
 import org.springframework.stereotype.Repository;
@@ -9,12 +10,10 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 
-import com.mircroservice.matching_service.domain.entities.TripOffer;
-import com.mircroservice.matching_service.domain.enumerators.OfferStatus;
-import com.mircroservice.matching_service.domain.repositories.TripOfferRepository;
-import com.mircroservice.matching_service.infrastructure.persistence.mongdb.mappers.TripOfferDocumentMapper;
-import com.mircroservice.matching_service.infrastructure.persistence.mongdb.spring_data.SpringDataTripOfferRepository;
-import com.mircroservice.matching_service.infrastructure.persistence.mongdb.documents.TripOfferDocument;
+import com.mircroservice.trip_service.domain.entities.TripOffer;
+import com.mircroservice.trip_service.domain.enums.TripOfferStatus;
+import com.mircroservice.trip_service.domain.repositories.TripOfferRepository;
+import com.mircroservice.trip_service.infrastructure.documents.TripOfferDocument;
 
 @Repository
 public class TripOfferMongoRepository implements TripOfferRepository {
@@ -59,17 +58,17 @@ public class TripOfferMongoRepository implements TripOfferRepository {
 
     @Override
     public boolean markAcceptedIfPending(String offerId) {
-        return markStatusIfPending(offerId, OfferStatus.ACCEPTED);
+        return markStatusIfPending(offerId, TripOfferStatus.ACCEPTED);
     }
 
     @Override
     public boolean markRejectedIfPending(String offerId) {
-        return markStatusIfPending(offerId, OfferStatus.REJECTED);
+        return markStatusIfPending(offerId, TripOfferStatus.REJECTED);
     }
 
     @Override
     public boolean markExpiredIfPending(String offerId) {
-        return markStatusIfPending(offerId, OfferStatus.EXPIRED);
+        return markStatusIfPending(offerId, TripOfferStatus.EXPIRED);
     }
 
     @Override
@@ -77,9 +76,18 @@ public class TripOfferMongoRepository implements TripOfferRepository {
         return mongoRepository.findByTripId(tripId).stream().findFirst().map(mapper::toDomain);
     }
 
-    private boolean markStatusIfPending(String offerId, OfferStatus status) {
-        Query query = new Query(Criteria.where("id").is(offerId).and("status").is(OfferStatus.PENDING));
+    private boolean markStatusIfPending(String offerId, TripOfferStatus status) {
+        Query query = new Query(Criteria.where("id").is(offerId).and("status").is(TripOfferStatus.PENDING));
         Update update = new Update().set("status", status);
         return mongoTemplate.updateFirst(query, update, TripOfferDocument.class).getModifiedCount() > 0;
+    }
+
+    @Override
+    public List<TripOffer> findExpiredOffers(Instant now) {
+        Query query = new Query(Criteria.where("expiresAt").lte(now)
+                .and("status").is(TripOfferStatus.PENDING));
+        return mongoTemplate.find(query, TripOfferDocument.class).stream()
+                .map(mapper::toDomain)
+                .toList();
     }
 }

@@ -1,18 +1,17 @@
-package com.mircroservice.matching_service.infrastructure.persistence.mongdb.documents;
+package com.mircroservice.trip_service.infrastructure.documents;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-import com.mircroservice.matching_service.domain.enumerators.OfferStatus;
+import com.mircroservice.trip_service.domain.enums.TripOfferStatus;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Getter
+@Getter 
 @Setter
 @NoArgsConstructor
 @Document("trip_offers")
@@ -23,7 +22,7 @@ public class TripOfferDocument {
     private String tripId;
     private String driverId;
     
-    private OfferStatus status;
+    private TripOfferStatus status;
 
     private Instant createdAt;
     private Instant expiresAt;

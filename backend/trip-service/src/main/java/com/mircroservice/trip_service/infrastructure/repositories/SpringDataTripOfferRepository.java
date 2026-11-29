@@ -1,11 +1,11 @@
-package com.mircroservice.matching_service.infrastructure.persistence.mongdb.spring_data;
+package com.mircroservice.trip_service.infrastructure.repositories;
 
 import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.mongodb.repository.MongoRepository;
 
-import com.mircroservice.matching_service.infrastructure.persistence.mongdb.documents.TripOfferDocument;
+import com.mircroservice.trip_service.infrastructure.documents.TripOfferDocument;
 
 public interface SpringDataTripOfferRepository
     extends MongoRepository<TripOfferDocument, String> {

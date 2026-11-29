@@ -9,29 +9,18 @@ import com.mircroservice.matching_service.domain.enumerators.MatchingStatus;
 import com.mircroservice.matching_service.domain.repositories.MatchingSessionRepository;
 import com.mircroservice.matching_service.domain.value_objects.Position;
 
+import lombok.AllArgsConstructor;
+
+@AllArgsConstructor 
 @Service
 public class MatchingRiderWithDriver {
 
     private final MatchingSessionRepository sessionRepository;
     private final MatchingWorkflowService workflowService;
 
-    public MatchingRiderWithDriver(
-        MatchingSessionRepository sessionRepository,
-        MatchingWorkflowService workflowService
-    ) {
-        this.sessionRepository = sessionRepository;
-        this.workflowService = workflowService;
-    }
-
     public void execute(Position riderPosition, String tripId) {
-        var existingSession = sessionRepository.findByTripId(tripId);
-        if (existingSession.isPresent()) {
-            MatchingSession session = existingSession.get();
-            if (session.getStatus() == MatchingStatus.SEARCHING) {
-                workflowService.tryNextDriver(session.getId());
-            }
+        if (sessionRepository.findByTripId(tripId).isPresent())
             return;
-        }
 
         MatchingSession session = new MatchingSession(
             tripId,

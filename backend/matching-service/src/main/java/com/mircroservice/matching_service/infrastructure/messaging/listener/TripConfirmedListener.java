@@ -1,4 +1,4 @@
-package com.mircroservice.matching_service.infrastructure.messaging;
+package com.mircroservice.matching_service.infrastructure.messaging.listener;
 
 import java.util.Map;
 
