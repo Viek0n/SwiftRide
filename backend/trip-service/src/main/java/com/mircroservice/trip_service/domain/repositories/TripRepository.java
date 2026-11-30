@@ -9,5 +9,6 @@ public interface TripRepository {
     Trip save(Trip trip);
     Optional<Trip> findById(String id);
     List<Trip> findByRiderId(String riderId);
+    Optional<Trip> findActiveByDriverId(String driverId);
     void deleteById(String id);
 }

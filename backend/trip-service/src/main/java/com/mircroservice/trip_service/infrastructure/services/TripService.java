@@ -65,6 +65,10 @@ public class TripService {
             .orElseThrow(() -> new TripNotFoundException(tripId));
     }
 
+    public Optional<Trip> getActiveTripForCurrentDriver() {
+        return tripRepository.findActiveByDriverId(AuthenticatedUser.getUserId());
+    }
+
     public Trip getTripForCurrentUser(String tripId) {
         Trip trip = getTrip(tripId);
         String userId = AuthenticatedUser.getUserId();

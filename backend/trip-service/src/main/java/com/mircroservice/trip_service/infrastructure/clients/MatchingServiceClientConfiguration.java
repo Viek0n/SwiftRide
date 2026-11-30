@@ -8,11 +8,12 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 @Configuration
 public class MatchingServiceClientConfiguration {
 
-    // For calling other services through Eureka
     @Bean
     @LoadBalanced
     RestClient.Builder matchingServiceRestClientBuilder() {
@@ -28,7 +29,7 @@ public class MatchingServiceClientConfiguration {
 
     // For normal HTTP requests, without service discovery
     @Bean
-    @Primary 
+    @Primary
     RestClient.Builder normalRestClientBuilder() {
         return RestClient.builder();
     }
