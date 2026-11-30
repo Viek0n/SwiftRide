@@ -1,6 +1,7 @@
 package com.mircroservice.matching_service.api.controllers;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -12,6 +13,7 @@ import com.mircroservice.matching_service.application.usecases.matching.DriverLo
 import com.mircroservice.matching_service.application.usecases.matching.DriverStartMatchingUseCase;
 import com.mircroservice.matching_service.application.usecases.matching.DriverStopMatchingUseCase;
 import com.mircroservice.matching_service.domain.entities.ActiveDriver;
+import com.mircroservice.matching_service.domain.repositories.ActiveDriverRepository;
 import com.mircroservice.matching_service.domain.value_objects.Position;
 
 import lombok.AllArgsConstructor;
@@ -23,14 +25,6 @@ public class ActiveDriverController {
     private final DriverLocationUpdateUseCase locationUpdate;
     private final DriverStartMatchingUseCase startMatching;
     private final DriverStopMatchingUseCase stopMatching;
-    private final ActiveDriverRepository activeDrivers;
-
-    @GetMapping(ActiveDriverRoute.LOCATION)
-    public ResponseEntity<ActiveDriver> getCurrentState(@PathVariable String driverId) {
-        return activeDrivers.findByUserId(resolveAuthenticatedDriver(driverId))
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
-    }
 
     @PutMapping(ActiveDriverRoute.LOCATION)
     public ResponseEntity<ActiveDriver> updateLocation(
