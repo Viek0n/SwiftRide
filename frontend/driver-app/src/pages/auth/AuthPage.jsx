@@ -52,7 +52,7 @@ export default function AuthPage({ mode, navigate, onSuccess }) {
           let userId = pendingUserId;
 
           if (!userId) {
-            const user = await postAuthRequest("/register/user", {
+            const user = await postAuthRequest("/register/rider", {
               name: values.name.trim(),
               phone: values.phone.trim(),
               password: values.password,

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import DriverDashboard from "../../features/driver/pages/DriverDashboard";
-import DriverStatus from "../../features/driver/pages/DriverStatus";
-import DriverOrders from "../../features/driver/pages/DriverOrders";
-import DriverOrderDetail from "../../features/driver/pages/DriverOrderDetail";
-import DriverActiveTrip from "../../features/driver/pages/DriverActiveTrip";
-import DriverMap from "../../features/driver/pages/DriverMap";
-import DriverHistory from "../../features/driver/pages/DriverHistory";
-import DriverProfile from "../../features/driver/pages/DriverProfile";
-import DriverVehicle from "../../features/driver/pages/DriverVehicle";
-import AuthPage from "../../features/auth/AuthPage";
+import DriverDashboard from "../../pages/DriverDashboard";
+import DriverStatus from "../../pages/DriverStatus";
+import DriverOrders from "../../pages/DriverOrders";
+import DriverOrderDetail from "../../pages/DriverOrderDetail";
+import DriverActiveTrip from "../../pages/DriverActiveTrip";
+import DriverMap from "../../pages/DriverMap";
+import DriverHistory from "../../pages/DriverHistory";
+import DriverProfile from "../../pages/DriverProfile";
+import DriverVehicle from "../../pages/DriverVehicle";
+import AuthPage from "../../pages/auth/AuthPage";
 
 const SESSION_KEY = "swiftride.driver.session";
 

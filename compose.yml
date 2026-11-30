@@ -1,0 +1,134 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: swiftride-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  eureka-server:
+    build:
+      context: ./backend/eureka-server
+    container_name: swiftride-eureka
+    restart: unless-stopped
+    ports:
+      - "8761:8761"
+
+  matching-service:
+    build:
+      context: ./backend/matching-service
+    container_name: swiftride-matching
+    restart: unless-stopped
+    env_file:
+      - ./backend/matching-service/.env
+    ports:
+      - "8081:8081"
+    environment:
+      SERVER_PORT: 8081
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+
+  payment-service:
+    build:
+      context: ./backend/payment-service
+    container_name: swiftride-payment
+    restart: unless-stopped
+    env_file:
+      - ./backend/payment-service/.env
+    ports:
+      - "8082:8082"
+    environment:
+      SERVER_PORT: 8082
+      RABBITMQ_ENABLED: "true"
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: guest
+      RABBITMQ_PASSWORD: guest
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      VNPAY_RETURN_URL: http://localhost:8082/payments/vnpay/return
+      WEB_RETURN_URL: http://localhost:3001/payment-result
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+
+  trip-service:
+    build:
+      context: ./backend/trip-service
+    container_name: swiftride-trip
+    restart: unless-stopped
+    env_file:
+      - ./backend/trip-service/.env
+    ports:
+      - "8083:8083"
+    environment:
+      SERVER_PORT: 8083
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+
+  api-gateway:
+    build:
+      context: ./backend/api-gateway
+    container_name: swiftride-gateway
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      SERVER_PORT: 8080
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+    depends_on:
+      eureka-server:
+        condition: service_started
+
+  rider-app:
+    build:
+      context: ./frontend/rider-app
+      args:
+        REACT_APP_API_GATEWAY_URL: http://localhost:8080
+    container_name: swiftride-rider
+    restart: unless-stopped
+    ports:
+      - "3001:80"
+    depends_on:
+      api-gateway:
+        condition: service_started
+
+  driver-app:
+    build:
+      context: ./frontend/driver-app
+      args:
+        REACT_APP_API_GATEWAY_URL: http://localhost:8080
+    container_name: swiftride-driver
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      api-gateway:
+        condition: service_started
