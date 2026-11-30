@@ -4,7 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { driverErrorMessage, getDriverUserId, recoverDriverPhase } from "./driverTripState";
 
 maplibregl.setWorkerUrl(`${process.env.PUBLIC_URL || ""}/maplibre-gl-worker.mjs?v=${maplibregl.getVersion()}`);
-const API = (process.env.REACT_APP_API_GATEWAY_URL || "http://localhost:8080").replace(/\/+$/, "");
+const API = (process.env.API_GATEWAY_URL || "http://localhost:8080").replace(/\/+$/, "");
 const SESSION_KEY = "swiftride.driver.session";
 const DEFAULT_CENTER = [106.70098, 10.77653];
 const rasterStyle = {
