@@ -11,6 +11,7 @@ import com.mircroservice.matching_service.api.routes.ActiveDriverRoute;
 import com.mircroservice.matching_service.api.security.AuthenticatedUser;
 import com.mircroservice.matching_service.application.usecases.matching.DriverLocationUpdateUseCase;
 import com.mircroservice.matching_service.application.usecases.matching.DriverStartMatchingUseCase;
+import com.mircroservice.matching_service.application.usecases.matching.DriverStopMatchingUseCase;
 import com.mircroservice.matching_service.domain.entities.ActiveDriver;
 import com.mircroservice.matching_service.domain.value_objects.Position;
 
@@ -22,6 +23,7 @@ import lombok.AllArgsConstructor;
 public class ActiveDriverController {
     private final DriverLocationUpdateUseCase locationUpdate;
     private final DriverStartMatchingUseCase startMatching;
+    private final DriverStopMatchingUseCase stopMatching;
 
     @PutMapping(ActiveDriverRoute.LOCATION)
     public ResponseEntity<ActiveDriver> updateLocation(
@@ -34,6 +36,11 @@ public class ActiveDriverController {
     @PutMapping(ActiveDriverRoute.START_MATCHING)
     public ResponseEntity<Boolean> startMatching(@PathVariable String driverId) {
         return ResponseEntity.ok(startMatching.execute(resolveAuthenticatedDriver(driverId)));
+    }
+
+    @PutMapping(ActiveDriverRoute.STOP_MATCHING)
+    public ResponseEntity<Boolean> stopMatching(@PathVariable String driverId) {
+        return ResponseEntity.ok(stopMatching.execute(resolveAuthenticatedDriver(driverId)));
     }
 
     private String resolveAuthenticatedDriver(String requestedDriverId) {

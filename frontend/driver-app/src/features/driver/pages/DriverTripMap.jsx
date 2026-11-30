@@ -186,6 +186,22 @@ export default function DriverTripMap() {
     });
   }
 
+  async function stopMatching() {
+    setError("");
+    const driverId = getDriverId();
+    if (!driverId) {
+      setError("Phiên tài xế không hợp lệ.");
+      return;
+    }
+
+    try {
+      await api(`/active-drivers/${encodeURIComponent(driverId)}/matching/stop`, { method: "PUT" });
+      setPhase("idle");
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  }
+
   useEffect(() => {
     if (phase !== "matching") return;
     if (!navigator.geolocation) return;
@@ -271,7 +287,7 @@ export default function DriverTripMap() {
       {phase === "matching" && (
         <div className="map-start-panel">
           <div><strong>Đang tìm chuyến</strong><small>Vị trí của bạn đang được cập nhật</small></div>
-          <button className="map-start-button is-receiving" onClick={() => setPhase("idle")}>DỪNG</button>
+          <button className="map-start-button is-receiving" onClick={stopMatching}>DỪNG</button>
         </div>
       )}
       {phase === "offer" && offer && (

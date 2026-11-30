@@ -13,10 +13,7 @@ public class MatchingStage implements ActiveDriverStage{
 
     @Override 
     public void goOnline(ActiveDriver driver){
-        throw new InvalidDriverTransitionException( 
-            ActiveStage.MATCHING.toString(),
-            "GO_ONLINE"
-        );
+        driver.setStage(new OnlineStage());
     }
 
     public void startMatching(ActiveDriver driver){
