@@ -6,15 +6,7 @@ spring:
     name: trip-service
 
   rabbitmq:
-    host: localhost
-    port: 5672
-    username: guest
-    password: guest
-
-    publisher-confirm-type: correlated
-    publisher-returns: true
-    template:
-      mandatory: true
+    addresses: ${RABBITMQ_URL:amqp://guest:guest@localhost:5672}
   
   mongodb:
     uri: ${MONGODB_URI}

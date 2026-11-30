@@ -5,15 +5,9 @@ server:
 spring:
   application:
     name: matching-service
-
+    
   rabbitmq:
-    host: localhost
-    port: 5672
-    username: guest
-    password: guest
-    virtual-host: /
-    publisher-confirm-type: correlated
-    publisher-returns: true
+    addresses: ${RABBITMQ_URL:amqp://guest:guest@localhost:5672}
 
   task:
     scheduling:
