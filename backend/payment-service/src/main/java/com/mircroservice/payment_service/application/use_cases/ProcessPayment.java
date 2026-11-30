@@ -149,6 +149,7 @@ public class ProcessPayment {
         verifyRider(bill, riderId);
 
         if (bill.getStatus() == BillStatus.SUCCEEDED) {
+            ensurePaymentSuccessEvent(bill);
             return paymentStatus(bill);
         }
         if (bill.getStatus() == BillStatus.REQUIRES_REVIEW) {
@@ -378,6 +379,29 @@ public class ProcessPayment {
                 transactionId,
                 now,
                 null));
+    }
+
+    private void ensurePaymentSuccessEvent(Bill bill) {
+        if (bill.getOutboxEvents() == null) {
+            bill.setOutboxEvents(new ArrayList<>());
+        }
+
+        boolean alreadyQueued = bill.getOutboxEvents().stream()
+                .anyMatch(event -> "payment.succeed".equals(event.getEventType()));
+        if (alreadyQueued) {
+            return;
+        }
+
+        PaymentAttempt attempt = latestAttempt(bill);
+        String transactionId = attempt == null ? null : attempt.getGatewayTransactionId();
+        if (transactionId == null || transactionId.isBlank()) {
+            transactionId = "RECOVERED-" + new ObjectId().toHexString();
+        }
+
+        Instant now = Instant.now();
+        appendPaymentSuccessEvent(bill, transactionId, now);
+        bill.setUpdatedAt(now);
+        bills.save(bill);
     }
 
     private PaymentStatusResponse paymentStatus(Bill bill) {

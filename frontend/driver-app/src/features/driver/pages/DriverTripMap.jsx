@@ -169,11 +169,11 @@ export default function DriverTripMap() {
       const position = { latitude: coords.latitude, longitude: coords.longitude };
       updateLocation(position);
       try {
-        await api(`/active-drivers/${encodeURIComponent(driverId)}`, {
+        await api("/active-drivers/me", {
           method: "PUT",
           body: JSON.stringify(position),
         });
-        await api(`/active-drivers/${encodeURIComponent(driverId)}/matching`, {
+        await api("/active-drivers/me/matching", {
           method: "PUT",
         });
         setPhase("matching");
@@ -195,7 +195,7 @@ export default function DriverTripMap() {
     }
 
     try {
-      await api(`/active-drivers/${encodeURIComponent(driverId)}/matching/stop`, { method: "PUT" });
+      await api("/active-drivers/me/matching/stop", { method: "PUT" });
       setPhase("idle");
     } catch (requestError) {
       setError(requestError.message);
@@ -211,7 +211,7 @@ export default function DriverTripMap() {
       const driverId = getDriverId();
       if (driverId) {
         try {
-          await api(`/active-drivers/${encodeURIComponent(driverId)}`, {
+          await api("/active-drivers/me", {
             method: "PUT",
             body: JSON.stringify(position),
           });

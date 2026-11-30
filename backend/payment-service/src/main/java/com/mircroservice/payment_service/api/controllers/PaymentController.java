@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mircroservice.payment_service.api.PaymentRoute;
+import com.mircroservice.payment_service.api.security.AuthenticatedUser;
 import com.mircroservice.payment_service.application.dto.CheckoutResponse;
 import com.mircroservice.payment_service.application.dto.PaymentStatusResponse;
 import com.mircroservice.payment_service.application.use_cases.ProcessPayment;
@@ -36,9 +37,7 @@ public class PaymentController {
     }
 
     @PostMapping(PaymentRoute.SIMULATE_SUCCESS)
-    public PaymentStatusResponse simulateSuccess(
-            @PathVariable String tripId,
-            @RequestHeader("X-Rider-Id") String riderId) {
-        return paymentService.simulateSuccess(tripId, riderId);
+    public PaymentStatusResponse simulateSuccess(@PathVariable String tripId) {
+        return paymentService.simulateSuccess(tripId, AuthenticatedUser.getUserId());
     }
 }

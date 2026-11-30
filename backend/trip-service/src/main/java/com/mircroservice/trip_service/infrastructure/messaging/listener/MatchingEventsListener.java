@@ -5,6 +5,8 @@ import java.time.Instant;
 
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.mircroservice.trip_service.infrastructure.services.TripService;
 import com.mircroservice.trip_service.domain.entities.TripOffer;
@@ -15,6 +17,8 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor 
 @Component
 public class MatchingEventsListener {
+    private static final Logger log = LoggerFactory.getLogger(MatchingEventsListener.class);
+
     private final TripService tripService;
     private final TripOfferRepository offerRepository;
 
@@ -49,13 +53,15 @@ public class MatchingEventsListener {
 
     @RabbitListener(queues = "trip.payment.succeed")
     public void onPaymentSucceeded(Map<String, Object> event) {
-        try {
-            String tripId = (String) event.get("tripId");
-            tripService.markPaid(tripId);
-        } catch (IllegalStateException ignored) {
-            // Duplicate payment events are harmless once the trip is already PAID.
-        } catch (Exception exception) {
-            throw new IllegalStateException("Could not process payment.succeed event", exception);
+        Object tripIdValue = event.get("tripId");
+        if (!(tripIdValue instanceof String tripId) || tripId.isBlank()) {
+            throw new IllegalArgumentException("payment.succeed event is missing tripId");
         }
+
+        log.info("Processing payment.succeed for trip {}", tripId);
+        // Trip.markPaid() is idempotent for PAID trips. Do not swallow other
+        // IllegalStateExceptions: they indicate a real state or data problem.
+        tripService.markPaid(tripId);
+        log.info("Trip {} transitioned to PAID", tripId);
     }
 }
