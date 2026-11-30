@@ -10,4 +10,9 @@ public interface TripSpringDataRepository
         extends MongoRepository<TripDocument, String> {
 
     List<TripDocument> findByRiderId(String riderId);
+
+    java.util.Optional<TripDocument> findFirstByDriverIdAndStatusInOrderByCreatedAtDesc(
+        String driverId,
+        java.util.Collection<com.mircroservice.trip_service.domain.enums.TripStatus> statuses);
+
 }

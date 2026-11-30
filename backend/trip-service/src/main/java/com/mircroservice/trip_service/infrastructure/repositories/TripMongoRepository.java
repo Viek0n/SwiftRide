@@ -44,6 +44,16 @@ public class TripMongoRepository implements TripRepository {
     }
 
     @Override
+    public Optional<Trip> findActiveByDriverId(String driverId) {
+        return mongoRepository.findFirstByDriverIdAndStatusInOrderByCreatedAtDesc(
+                driverId, java.util.List.of(
+                    com.mircroservice.trip_service.domain.enums.TripStatus.PICKUP,
+                    com.mircroservice.trip_service.domain.enums.TripStatus.INPROGRESS,
+                    com.mircroservice.trip_service.domain.enums.TripStatus.COMPLETE))
+                .map(mapper::toDomain);
+    }
+
+    @Override
     public void deleteById(String id) {
         mongoRepository.deleteById(id);
     }

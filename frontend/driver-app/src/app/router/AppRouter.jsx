@@ -4,9 +4,9 @@ import DriverStatus from "../../features/driver/pages/DriverStatus";
 import DriverOrders from "../../features/driver/pages/DriverOrders";
 import DriverOrderDetail from "../../features/driver/pages/DriverOrderDetail";
 import DriverActiveTrip from "../../features/driver/pages/DriverActiveTrip";
-import DriverMap from "../../features/driver/pages/DriverMap";
-import DriverHistory from "../../features/driver/pages/DriverHistory";
-import DriverProfile from "../../features/driver/pages/DriverProfile";
+import DriverTripMap from "../../features/driver/pages/DriverTripMap";
+import DriverTripHistory from "../../features/driver/pages/DriverTripHistory";
+import DriverAccount from "../../features/driver/pages/DriverAccount";
 import DriverVehicle from "../../features/driver/pages/DriverVehicle";
 import AuthPage from "../../features/auth/AuthPage";
 
@@ -18,9 +18,9 @@ const pages = [
   { match: (path) => path === "/driver/orders", title: "Danh sách chuyến mới", subtitle: "Các yêu cầu chuyến đi phù hợp gần bạn.", component: DriverOrders },
   { match: (path) => /^\/driver\/orders\/[^/]+$/.test(path), title: "Chi tiết chuyến", subtitle: "Xem thông tin và quyết định nhận chuyến.", component: DriverOrderDetail },
   { match: (path) => path === "/driver/active-trip", title: "Chuyến đang thực hiện", subtitle: "Theo dõi tiến trình chuyến đi hiện tại.", component: DriverActiveTrip },
-  { match: (path) => path === "/driver/map", title: "Bản đồ điều hướng", subtitle: "Tìm đường nhanh và thuận tiện nhất.", component: DriverMap },
-  { match: (path) => path === "/driver/history", title: "Lịch sử chuyến", subtitle: "Theo dõi các chuyến đi đã hoàn thành.", component: DriverHistory },
-  { match: (path) => path === "/driver/profile", title: "Hồ sơ cá nhân", subtitle: "Quản lý thông tin tài khoản của bạn.", component: DriverProfile },
+  { match: (path) => path === "/driver/map", title: "Bản đồ điều hướng", subtitle: "Tìm đường nhanh và thuận tiện nhất.", component: DriverTripMap },
+  { match: (path) => path === "/driver/history", title: "Lịch sử chuyến", subtitle: "Theo dõi các chuyến đi đã hoàn thành.", component: DriverTripHistory },
+  { match: (path) => path === "/driver/profile", title: "Hồ sơ cá nhân", subtitle: "Quản lý thông tin tài khoản của bạn.", component: DriverAccount },
   { match: (path) => path === "/driver/vehicle", title: "Quản lý phương tiện", subtitle: "Thông tin xe đã đăng ký với SwiftRide.", component: DriverVehicle },
 ];
 

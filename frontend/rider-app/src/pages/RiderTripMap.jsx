@@ -46,22 +46,65 @@ async function api(path, options = {}) {
   return body;
 }
 
+function photonAddress(properties = {}) {
+  return [...new Set([
+    properties.name,
+    [properties.housenumber, properties.street]
+      .filter(Boolean).join(" "),
+    properties.district,
+    properties.city,
+    properties.state,
+    properties.country,
+  ].filter(Boolean))].join(", ");
+}
+
 async function geocode(query) {
-  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=vn&q=${encodeURIComponent(query)}`;
-  const response = await fetch(url, { headers: { "Accept-Language": "vi" } });
-  if (!response.ok) return [];
-  return response.json();
+  const params = new URLSearchParams({
+    q: query,
+    limit: "5",
+    lat: "10.7769",
+    lon: "106.7009",
+  });
+
+  const response = await fetch(
+    `https://photon.komoot.io/api/?${params}`
+  );
+
+  if (!response.ok) {
+    throw new Error("Không tìm được địa chỉ.");
+  }
+
+  const data = await response.json();
+
+  return (data.features || []).map((feature, index) => ({
+    place_id: `${feature.properties.osm_id}-${index}`,
+    lat: feature.geometry.coordinates[1],
+    lon: feature.geometry.coordinates[0],
+    display_name: photonAddress(feature.properties),
+  }));
 }
 
 async function reverseGeocode(lng, lat) {
-  const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`, {
-    headers: { "Accept-Language": "vi" },
-  });
-  if (!response.ok) return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-  const data = await response.json();
-  return data.display_name || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-}
+  const fallback = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
 
+  try {
+    const params = new URLSearchParams({
+      lat: String(lat),
+      lon: String(lng),
+    });
+
+    const response = await fetch(
+      `https://photon.komoot.io/reverse?${params}`
+    );
+
+    if (!response.ok) return fallback;
+
+    const data = await response.json();
+    return photonAddress(data.features?.[0]?.properties) || fallback;
+  } catch {
+    return fallback;
+  }
+}
 function formatTripDistance(distanceMeters) {
   if (distanceMeters == null) return "Chưa có dữ liệu";
   const distance = Number(distanceMeters);
@@ -274,14 +317,25 @@ export default function RiderTripMap({ navigate }) {
   }
 
   async function searchDestination(value) {
-    setDestinationText(value);
-    setDestination(null);
-    if (value.trim().length < 3) {
-      setSearchResults([]);
-      return;
-    }
-    setSearchResults(await geocode(value));
+  setDestinationText(value);
+  setDestination(null);
+  setError("");
+
+  if (value.trim().length < 3) {
+    setSearchResults([]);
+    return;
   }
+
+  try {
+    const results = await geocode(value.trim());
+    setSearchResults(results);
+  } catch {
+    setSearchResults([]);
+    setError(
+      "Không kết nối được dịch vụ tìm địa chỉ. Hãy nhấp bản đồ để chọn điểm đến."
+    );
+  }
+}
 
   async function createTrip() {
     if (!pickup || !destination) {

@@ -40,6 +40,13 @@ public class TripController {
         .body(trip);
     }
 
+    @GetMapping("/me/active")
+    public ResponseEntity<Trip> getMyActiveTrip() {
+        return tripService.getActiveTripForCurrentDriver()
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
     @GetMapping(TripRoute.GET)
     public Trip getTrip(
         @PathVariable("tripId") String tripId
