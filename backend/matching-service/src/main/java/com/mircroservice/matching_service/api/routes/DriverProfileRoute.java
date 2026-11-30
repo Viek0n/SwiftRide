@@ -3,7 +3,6 @@ package com.mircroservice.matching_service.api.routes;
 public class DriverProfileRoute {
     public static final String BASE = "api/drivers";
 
-    public static final String CREATE = "";
     public static final String UPDATE = "/{userId}";
     public static final String DELETE = "/{userId}";
 

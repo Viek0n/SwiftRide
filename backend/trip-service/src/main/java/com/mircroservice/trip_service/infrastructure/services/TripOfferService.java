@@ -2,9 +2,9 @@ package com.mircroservice.trip_service.infrastructure.services;
 
 import java.util.List;
 import java.util.Map;
+import java.time.Instant;
 import java.util.UUID;
 
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -14,6 +14,8 @@ import com.mircroservice.trip_service.domain.entities.TripOffer;
 import com.mircroservice.trip_service.domain.enums.TripStatus;
 import com.mircroservice.trip_service.domain.repositories.TripOfferRepository;
 import com.mircroservice.trip_service.domain.repositories.TripRepository;
+import com.mircroservice.trip_service.domain.repositories.OutboxRepository;
+import com.mircroservice.trip_service.infrastructure.documents.OutboxDocument;
 
 @Service
 public class TripOfferService {
@@ -22,15 +24,15 @@ public class TripOfferService {
 
     private final TripOfferRepository offerRepository;
     private final TripRepository tripRepository;
-    private final RabbitTemplate rabbitTemplate;
+    private final OutboxRepository outboxRepository;
 
     public TripOfferService(
             TripOfferRepository offerRepository,
             TripRepository tripRepository,
-            RabbitTemplate rabbitTemplate) {
+            OutboxRepository outboxRepository) {
         this.offerRepository = offerRepository;
         this.tripRepository = tripRepository;
-        this.rabbitTemplate = rabbitTemplate;
+        this.outboxRepository = outboxRepository;
     }
 
     public List<TripOffer> getMyOffers(String driverId) {
@@ -60,7 +62,7 @@ public class TripOfferService {
             throw new IllegalStateException("Offer is no longer pending");
         }
 
-        rabbitTemplate.convertAndSend("matching.exchange", "offer.rejected", Map.of(
+        saveOutboxEvent("OfferRejected", offer.getId(), Map.of(
                 "eventId", UUID.randomUUID().toString(),
                 "tripId", tripId,
                 "offerId", offer.getId(),
@@ -77,7 +79,7 @@ public class TripOfferService {
 
         assignAcceptedDriver(tripId, driverId);
 
-        rabbitTemplate.convertAndSend("matching.exchange", "offer.accepted", Map.of(
+        saveOutboxEvent("OfferAccepted", offer.getId(), Map.of(
                 "eventId", UUID.randomUUID().toString(),
                 "tripId", tripId,
                 "offerId", offer.getId(),
@@ -108,5 +110,18 @@ public class TripOfferService {
             throw new OfferExpiredException(offer.getId());
         }
         return offer;
+    }
+
+    private void saveOutboxEvent(String eventType, String aggregateId, Map<String, Object> payload) {
+        outboxRepository.save(OutboxDocument.builder()
+                .id(UUID.randomUUID().toString())
+                .aggregateType("TripOffer")
+                .aggregateId(aggregateId)
+                .eventType(eventType)
+                .payload(payload)
+                .status("PENDING")
+                .createdAt(Instant.now())
+                .retryCount(0)
+                .build());
     }
 }

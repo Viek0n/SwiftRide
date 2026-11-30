@@ -3,7 +3,6 @@ package com.mircroservice.trip_service.api;
 public class TripRoute {
     public static final String BASE = "api/trips";
 
-    public static final String CREATE = "";
     public static final String GET = "/{tripId}";
     public static final String MY_OFFERS = "/me/offers";
     public static final String MY_OFFERS_WAIT = "/me/offers/wait";

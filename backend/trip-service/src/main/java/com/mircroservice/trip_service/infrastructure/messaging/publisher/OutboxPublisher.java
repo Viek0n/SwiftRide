@@ -104,6 +104,8 @@ public class OutboxPublisher {
             case "TripConfirmed" -> "trip.confirmed";
             case "TripCompleted" -> "trip.completed";
             case "OfferExpired" -> "offer.expired";
+            case "OfferAccepted" -> "offer.accepted";
+            case "OfferRejected" -> "offer.rejected";
             default -> throw new IllegalArgumentException(
                     "Unknown event type: " + eventType
             );
@@ -112,7 +114,7 @@ public class OutboxPublisher {
 
     private String getExchange(String eventType) {
         return switch (eventType) {
-            case "OfferExpired" -> RabbitMQConfig.MATCHING_EXCHANGE;
+            case "OfferExpired", "OfferAccepted", "OfferRejected" -> RabbitMQConfig.MATCHING_EXCHANGE;
             case "TripConfirmed", "TripCompleted" -> RabbitMQConfig.TRIP_EXCHANGE;
             default -> throw new IllegalArgumentException(
                     "Unknown event type: " + eventType
