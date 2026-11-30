@@ -15,7 +15,7 @@ export default function RiderHistory() {
         const session = JSON.parse(window.sessionStorage.getItem(SESSION_KEY) || "{}");
         const riderId = session.user?.id;
         if (!riderId) throw new Error("Phiên đăng nhập không hợp lệ.");
-        const response = await fetch(`${API}/api/trips?riderId=${encodeURIComponent(riderId)}`, {
+        const response = await fetch(`${API}/trips?riderId=${encodeURIComponent(riderId)}`, {
           headers: session.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {},
         });
         if (!response.ok) throw new Error(`Không thể tải lịch sử (${response.status})`);

@@ -2,6 +2,9 @@
 server:
   port: 8080
 
+jwt:
+  secret-base64: ${JWT_SECRET_BASE64}
+
 spring:
   application:
     name: api-gateway
