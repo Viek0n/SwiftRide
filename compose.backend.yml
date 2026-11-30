@@ -1,0 +1,30 @@
+services:
+  rabbitmq:
+    extends:
+      file: compose.yml
+      service: rabbitmq
+
+  eureka-server:
+    extends:
+      file: compose.yml
+      service: eureka-server
+
+  matching-service:
+    extends:
+      file: compose.yml
+      service: matching-service
+
+  payment-service:
+    extends:
+      file: compose.yml
+      service: payment-service
+
+  trip-service:
+    extends:
+      file: compose.yml
+      service: trip-service
+
+  api-gateway:
+    extends:
+      file: compose.yml
+      service: api-gateway
