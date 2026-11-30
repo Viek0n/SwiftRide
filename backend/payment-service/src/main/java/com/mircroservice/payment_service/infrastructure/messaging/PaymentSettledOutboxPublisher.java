@@ -56,7 +56,7 @@ public class PaymentSettledOutboxPublisher {
         CorrelationData correlation = new CorrelationData(event.getEventId());
         rabbitTemplate.convertAndSend(
                 RabbitMessagingConfiguration.EVENTS_EXCHANGE,
-                RabbitMessagingConfiguration.PAYMENT_SETTLED_ROUTING_KEY,
+                RabbitMessagingConfiguration.PAYMENT_SUCCEEDED_ROUTING_KEY,
                 payload,
                 correlation);
         try {

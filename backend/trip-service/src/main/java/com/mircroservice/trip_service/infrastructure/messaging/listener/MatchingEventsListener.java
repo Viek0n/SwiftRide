@@ -47,15 +47,15 @@ public class MatchingEventsListener {
         }
     }
 
-    @RabbitListener(queues = "trip.payment.settled")
-    public void onPaymentSettled(Map<String, Object> event) {
+    @RabbitListener(queues = "trip.payment.succeed")
+    public void onPaymentSucceeded(Map<String, Object> event) {
         try {
             String tripId = (String) event.get("tripId");
             tripService.markPaid(tripId);
         } catch (IllegalStateException ignored) {
             // Duplicate payment events are harmless once the trip is already PAID.
         } catch (Exception exception) {
-            throw new IllegalStateException("Could not process PaymentSettled event", exception);
+            throw new IllegalStateException("Could not process payment.succeed event", exception);
         }
     }
 }

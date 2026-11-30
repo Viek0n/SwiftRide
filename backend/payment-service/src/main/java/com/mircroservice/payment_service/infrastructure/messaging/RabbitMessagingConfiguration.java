@@ -22,7 +22,7 @@ public class RabbitMessagingConfiguration {
     public static final String DEAD_LETTER_EXCHANGE = "swiftride.events.dlx";
     public static final String RIDE_COMPLETED_ROUTING_KEY = "trip.completed";
     public static final String RIDE_COMPLETED_FAILED_ROUTING_KEY = "trip.ride-completed.failed";
-    public static final String PAYMENT_SETTLED_ROUTING_KEY = "payment.settled";
+    public static final String PAYMENT_SUCCEEDED_ROUTING_KEY = "payment.succeed";
 
     @Bean
     MessageConverter rabbitMessageConverter() {

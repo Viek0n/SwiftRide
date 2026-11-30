@@ -144,19 +144,45 @@ public class ProcessPayment {
         return checkoutResponse(bill, attempt);
     }
 
+    public PaymentStatusResponse simulateSuccess(String tripId, String riderId) {
+        Bill bill = findBill(tripId);
+        verifyRider(bill, riderId);
+
+        if (bill.getStatus() == BillStatus.SUCCEEDED) {
+            return paymentStatus(bill);
+        }
+        if (bill.getStatus() == BillStatus.REQUIRES_REVIEW) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Payment requires support review");
+        }
+
+        Instant now = Instant.now();
+        PaymentAttempt attempt = latestAttempt(bill);
+        if (attempt == null) {
+            attempt = new PaymentAttempt();
+            attempt.setId(new ObjectId().toHexString());
+            attempt.setIdempotencyKey("simulate-" + bill.getTripId());
+            attempt.setCreatedAt(now);
+            bill.getAttempts().add(attempt);
+        }
+
+        String transactionId = "SIMULATED-" + new ObjectId().toHexString();
+        attempt.setStatus(PaymentAttemptStatus.SUCCEEDED);
+        attempt.setGatewayTransactionId(transactionId);
+        attempt.setResponseCode("00");
+        attempt.setUpdatedAt(now);
+        appendLedger(bill, transactionId, "PAYMENT_CAPTURED", "TRIP_FUNDS_PAYABLE", now);
+        appendPaymentSuccessEvent(bill, transactionId, now);
+        bill.setStatus(BillStatus.SUCCEEDED);
+        bill.setUpdatedAt(now);
+        bills.save(bill);
+        return paymentStatus(bill);
+    }
+
     //Lấy thông tin hóa đơn theo tripId
     public PaymentStatusResponse getStatus(String tripId, String riderId) {
         Bill bill = findBill(tripId);
         verifyRider(bill, riderId);
-        PaymentAttempt latest = latestAttempt(bill);
-        return new PaymentStatusResponse(
-                bill.getTripId(),
-                bill.getAmount(),
-                bill.getCurrency(),
-                bill.getStatus().name(),
-                latest == null ? null : latest.getId(),
-                latest == null ? null : latest.getStatus().name(),
-                bill.getUpdatedAt());
+        return paymentStatus(bill);
     }
 
     public PaymentStatusResponse waitForStatus(String tripId, String riderId) {
@@ -283,7 +309,7 @@ public class ProcessPayment {
         appendLedger(bill, transactionId, excessCapture ? "EXCESS_CAPTURE" : "PAYMENT_CAPTURED",
                 excessCapture ? "CUSTOMER_REFUND_PAYABLE" : "TRIP_FUNDS_PAYABLE", now);
         if (!excessCapture) {
-            appendPaymentSettledEvent(bill, transactionId, now);
+            appendPaymentSuccessEvent(bill, transactionId, now);
         }
         bill.setStatus(excessCapture ? BillStatus.REQUIRES_REVIEW : BillStatus.SUCCEEDED);
         bill.setUpdatedAt(now);
@@ -338,13 +364,13 @@ public class ProcessPayment {
         bill.getLedgerTransactions().add(journal);
     }
 
-    private void appendPaymentSettledEvent(Bill bill, String transactionId, Instant now) {
+    private void appendPaymentSuccessEvent(Bill bill, String transactionId, Instant now) {
         if (bill.getOutboxEvents() == null) {
             bill.setOutboxEvents(new ArrayList<>());
         }
         bill.getOutboxEvents().add(new PaymentOutboxEvent(
                 new ObjectId().toHexString(),
-                "PaymentSettled",
+                "payment.succeed",
                 bill.getTripId(),
                 bill.getRiderId(),
                 bill.getAmount(),
@@ -352,6 +378,18 @@ public class ProcessPayment {
                 transactionId,
                 now,
                 null));
+    }
+
+    private PaymentStatusResponse paymentStatus(Bill bill) {
+        PaymentAttempt latest = latestAttempt(bill);
+        return new PaymentStatusResponse(
+                bill.getTripId(),
+                bill.getAmount(),
+                bill.getCurrency(),
+                bill.getStatus().name(),
+                latest == null ? null : latest.getId(),
+                latest == null ? null : latest.getStatus().name(),
+                bill.getUpdatedAt());
     }
 
     private boolean alreadyRecorded(Bill bill, String reference) {

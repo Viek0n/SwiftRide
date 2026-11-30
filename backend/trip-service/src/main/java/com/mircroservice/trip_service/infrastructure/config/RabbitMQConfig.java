@@ -18,7 +18,7 @@ public class RabbitMQConfig {
     public static final String TRIP_MATCHING_FAILED_QUEUE = "trip.matching.failed";
     public static final String TRIP_DRIVER_ACCEPTED_QUEUE = "trip.driver.accepted";
     public static final String TRIP_DRIVER_FOUND_QUEUE = "trip.driver.found";
-    public static final String TRIP_PAYMENT_SETTLED_QUEUE = "trip.payment.settled";
+    public static final String TRIP_PAYMENT_SUCCEEDED_QUEUE = "trip.payment.succeed";
 
     public static final String TRIP_CONFIRMED_ROUTING_KEY = "trip.confirmed";
 
@@ -68,10 +68,10 @@ public class RabbitMQConfig {
     }
 
     @Bean
-    public Queue tripPaymentSettledQueue() { return new Queue(TRIP_PAYMENT_SETTLED_QUEUE, true); }
+    public Queue tripPaymentSucceededQueue() { return new Queue(TRIP_PAYMENT_SUCCEEDED_QUEUE, true); }
 
     @Bean
-    public Binding tripPaymentSettledBinding(Queue tripPaymentSettledQueue, @Qualifier("tripExchange") DirectExchange tripExchange) {
-        return BindingBuilder.bind(tripPaymentSettledQueue).to(tripExchange).with("payment.settled");
+    public Binding tripPaymentSucceededBinding(Queue tripPaymentSucceededQueue, @Qualifier("tripExchange") DirectExchange tripExchange) {
+        return BindingBuilder.bind(tripPaymentSucceededQueue).to(tripExchange).with("payment.succeed");
     }
 }
