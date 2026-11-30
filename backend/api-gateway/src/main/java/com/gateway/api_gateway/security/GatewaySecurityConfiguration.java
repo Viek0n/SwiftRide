@@ -11,8 +11,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusReactiveJwtDecoder;
+import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
 import org.springframework.security.web.server.SecurityWebFilterChain;
 
 @Configuration
@@ -33,11 +33,11 @@ public class GatewaySecurityConfiguration {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(@Value("${jwt.secret-base64}") String secretBase64) {
+    ReactiveJwtDecoder jwtDecoder(@Value("${jwt.secret-base64}") String secretBase64) {
         byte[] keyBytes = Base64.getDecoder().decode(secretBase64);
         SecretKey key = new SecretKeySpec(keyBytes, "HmacSHA256");
 
-        return NimbusJwtDecoder
+        return NimbusReactiveJwtDecoder
             .withSecretKey(key)
             .macAlgorithm(MacAlgorithm.HS256)
             .build();

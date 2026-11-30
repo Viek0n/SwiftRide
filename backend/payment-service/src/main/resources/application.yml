@@ -5,11 +5,7 @@ spring:
   application:
     name: payment-service
   rabbitmq:
-    host: localhost
-    port: 5672
-    username: guest
-    password: guest
-    virtual-host: /
+    addresses: ${RABBITMQ_URL:amqp://guest:guest@localhost:5672}
   mongodb:
     uri: ${MONGODB_URI}
     database: ${MONGODB_DATABASE}

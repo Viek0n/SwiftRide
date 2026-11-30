@@ -7,7 +7,7 @@ import org.springframework.cloud.gateway.route.RouteLocator;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
+@SpringBootTest(properties = "jwt.secret-base64=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
 class ApiGatewayApplicationTests {
 	@Autowired
 	private RouteLocator routeLocator;
