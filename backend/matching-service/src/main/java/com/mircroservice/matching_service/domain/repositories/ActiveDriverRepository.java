@@ -43,4 +43,9 @@ public interface ActiveDriverRepository {
         String driverId,
         String tripId
     );
+
+    boolean releaseDriverAfterTrip(
+        String driverId,
+        String tripId
+    );
 }

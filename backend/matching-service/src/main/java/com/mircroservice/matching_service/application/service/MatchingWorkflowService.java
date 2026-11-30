@@ -45,8 +45,6 @@ public class MatchingWorkflowService {
             );
 
         if (result.isEmpty()) {
-            // Keep searching until matchingExpiresAt. A driver may become
-            // available while this session is still active.
             return;
         }
 
@@ -54,15 +52,15 @@ public class MatchingWorkflowService {
 
         String offerId = UUID.randomUUID().toString();
 
+        session.excludeDriver(driver.getUserId());
+        sessionRepository.save(session);
+
         boolean reserved = activeDriverRepository.tryReserveDriver(
             driver.getUserId(),
             session.getTripId()
         );
 
         if (!reserved) {
-            session.excludeCurrentDriver();
-            sessionRepository.save(session);
-
             tryNextDriver(sessionId);
             return;
         }

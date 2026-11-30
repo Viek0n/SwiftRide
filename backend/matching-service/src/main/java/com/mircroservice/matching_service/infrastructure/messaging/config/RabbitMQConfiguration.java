@@ -18,6 +18,7 @@ public class RabbitMQConfiguration {
     public static final String EXCHANGE = "swiftride.events";
     public static final String TRIP_EXCHANGE = "trip.exchange";
     public static final String TRIP_CONFIRMED_QUEUE = "matching.trip.confirmed";
+    public static final String TRIP_COMPLETED_QUEUE = "matching.trip.completed";
     public static final String OFFER_EVENTS_EXCHANGE = "matching.exchange";
 
     public static final String MATCHING_QUEUE =
@@ -68,6 +69,16 @@ public class RabbitMQConfiguration {
     @Bean
     public Binding tripConfirmedBinding(Queue tripConfirmedQueue, @Qualifier("tripExchange") DirectExchange tripExchange) {
         return BindingBuilder.bind(tripConfirmedQueue).to(tripExchange).with("trip.confirmed");
+    }
+
+    @Bean
+    public Queue tripCompletedQueue() {
+        return new Queue(TRIP_COMPLETED_QUEUE, true);
+    }
+
+    @Bean
+    public Binding tripCompletedBinding(Queue tripCompletedQueue, @Qualifier("tripExchange") DirectExchange tripExchange) {
+        return BindingBuilder.bind(tripCompletedQueue).to(tripExchange).with("trip.completed");
     }
 
     @Bean

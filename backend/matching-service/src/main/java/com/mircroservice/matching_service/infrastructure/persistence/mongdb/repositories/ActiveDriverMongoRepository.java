@@ -147,6 +147,17 @@ public class ActiveDriverMongoRepository implements ActiveDriverRepository {
     }
 
     @Override
+    public boolean releaseDriverAfterTrip(String driverId, String tripId) {
+        Query query = new Query(Criteria.where("userId").is(driverId)
+                .and("activeStage").is(ActiveStage.IN_MATCH)
+                .and("reservedTripId").is(tripId));
+        Update update = new Update()
+                .set("activeStage", ActiveStage.ONLINE)
+                .unset("reservedTripId");
+        return mongoTemplate.updateFirst(query, update, ActiveDriverDocument.class).getModifiedCount() > 0;
+    }
+
+    @Override
     public Optional<ActiveDriver> findByUserId(String id) {
         return mongoRepository.findByUserId(id).map(mapper::toDomain);
     }

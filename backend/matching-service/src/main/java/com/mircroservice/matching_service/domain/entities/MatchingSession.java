@@ -66,9 +66,17 @@ public class MatchingSession {
     }
 
     public void excludeCurrentDriver() {
-        excludedDriverIds.add(currentDriverId);
+        if (currentDriverId != null) {
+            excludeDriver(currentDriverId);
+        }
         clearCurrentOffer();
         status = MatchingStatus.SEARCHING;
+    }
+
+    public void excludeDriver(String driverId) {
+        if (driverId != null) {
+            excludedDriverIds.add(driverId);
+        }
     }
 
     public void clearCurrentOffer() {

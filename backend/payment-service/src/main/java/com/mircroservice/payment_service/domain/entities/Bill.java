@@ -1,11 +1,14 @@
 package com.mircroservice.payment_service.domain.entities;
 
 import java.time.Instant;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Version;
+import org.springframework.data.mongodb.core.mapping.Field;
+import org.springframework.data.mongodb.core.mapping.FieldType;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -18,12 +21,15 @@ public class Bill {
     private String id;
 
     @Indexed(unique = true)
+    @Field(targetType = FieldType.OBJECT_ID)
     private String tripId;
 
     private String riderId;
     private String pricingQuoteId;
-    private long amount;
+    @Field(targetType = FieldType.DECIMAL128)
+    private BigDecimal amount;
     private String currency;
+    @Field("paymentMethod")
     private PaymentMethod method = PaymentMethod.VNPAY;
     private BillStatus status = BillStatus.PENDING;
     private List<PaymentAttempt> attempts = new ArrayList<>();
@@ -43,8 +49,8 @@ public class Bill {
     public void setRiderId(String riderId) { this.riderId = riderId; }
     public String getPricingQuoteId() { return pricingQuoteId; }
     public void setPricingQuoteId(String pricingQuoteId) { this.pricingQuoteId = pricingQuoteId; }
-    public long getAmount() { return amount; }
-    public void setAmount(long amount) { this.amount = amount; }
+    public long getAmount() { return amount == null ? 0L : amount.longValueExact(); }
+    public void setAmount(long amount) { this.amount = BigDecimal.valueOf(amount); }
     public String getCurrency() { return currency; }
     public void setCurrency(String currency) { this.currency = currency; }
     public PaymentMethod getMethod() { return method; }
