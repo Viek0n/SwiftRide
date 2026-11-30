@@ -5,6 +5,8 @@ public class TripRoute {
 
     public static final String CREATE = "";
     public static final String GET = "/{tripId}";
+    public static final String MY_OFFERS = "/me/offers";
+    public static final String MY_OFFERS_WAIT = "/me/offers/wait";
 
     public static final String RIDER_ACCEPT = "/{tripId}/rider-accept";
     public static final String RIDER_REJECT = "/{tripId}/rider-reject";

@@ -121,14 +121,6 @@ public class TripService {
         return tripRepository.save(trip);
     }
 
-    public Trip assignAcceptedDriver(String tripId, String driverId) {
-        driverId = resolveDriverId(driverId);
-        Trip trip = getTrip(tripId);
-        if (trip.getStatus() == TripStatus.PICKUP && driverId.equals(trip.getDriverId())) return trip;
-        trip.assignDriver(driverId);
-        return tripRepository.save(trip);
-    }
-
     @Transactional
     public Trip confirmTrip(String tripId) {
 

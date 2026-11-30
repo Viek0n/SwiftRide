@@ -27,17 +27,6 @@ public class MatchingEventsListener {
         }
     }
 
-    @RabbitListener(queues = "trip.driver.accepted")
-    public void onDriverAccepted(Map<String, Object> event) {
-        try {
-            tripService.assignAcceptedDriver(
-                    (String) event.get("tripId"),
-                    (String) event.get("driverId"));
-        } catch (Exception exception) {
-            throw new IllegalStateException("Could not process DriverAccepted event", exception);
-        }
-    }
-
     @RabbitListener(queues = "trip.driver.found")
     public void onDriverFound(Map<String, Object> event) {
         try {

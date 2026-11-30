@@ -121,7 +121,7 @@ export default function DriverTripMap() {
       if (!driverId || cancelled) return;
       try {
         if (phase === "matching") {
-          const offers = await api(`/trips/me/offers/wait?driverId=${encodeURIComponent(driverId)}`, { headers: { "X-Driver-Id": driverId } });
+          const offers = await api("/trips/me/offers/wait");
           if (Array.isArray(offers) && offers.length) {
             setOffer(offers[0]);
             setPhase("offer");
@@ -173,6 +173,9 @@ export default function DriverTripMap() {
           method: "PUT",
           body: JSON.stringify(position),
         });
+        await api(`/active-drivers/${encodeURIComponent(driverId)}/matching`, {
+          method: "PUT",
+        });
         setPhase("matching");
       } catch (requestError) {
         setError(requestError.message);
@@ -206,9 +209,8 @@ export default function DriverTripMap() {
 
   async function rejectOffer() {
     if (!offer) return;
-    const driverId = getDriverId();
     try {
-      await api(`trips/${offer.tripId}/driver-reject?driverId=${encodeURIComponent(driverId)}`, { method: "POST" });
+      await api(`/trips/${offer.tripId}/driver-reject`, { method: "POST" });
     } catch (requestError) {
       setError(requestError.message);
     }
@@ -219,12 +221,8 @@ export default function DriverTripMap() {
   async function confirmOffer() {
     if (!offer) return;
     setError("");
-    const driverId = getDriverId();
     try {
-      await api(`/trips/${offer.tripId}/driver-accept?driverId=${encodeURIComponent(driverId)}`, {
-        method: "POST",
-        body: JSON.stringify({ driverId }),
-      });
+      await api(`/trips/${offer.tripId}/driver-accept`, { method: "POST" });
       const current = await api(`/trips/${offer.tripId}`);
       setTrip(current);
       setOffer(null);
@@ -248,9 +246,8 @@ export default function DriverTripMap() {
 
   async function completeTrip() {
     if (!trip?.id) return;
-    const driverId = getDriverId();
     try {
-      const current = await api(`/trips/${trip.id}/complete`, { method: "POST", body: JSON.stringify({ driverId }) });
+      const current = await api(`/trips/${trip.id}/complete`, { method: "PATCH" });
       setTrip(current);
       setPhase("payment");
     } catch (requestError) {

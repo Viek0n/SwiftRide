@@ -75,20 +75,6 @@ public class TripController {
         return ResponseEntity.noContent().build();
     }
 
-    @PatchMapping(TripRoute.DRIVER_ACCEPT)
-    public Trip acceptTrip(
-        @PathVariable("tripId") String tripId
-    ) {
-        return tripService.assignDriver(tripId, AuthenticatedUser.getUserId());
-    }
-
-    @PatchMapping(TripRoute.DRIVER_REJECT)
-    public Trip rejectDriver(
-        @PathVariable("tripId") String tripId
-    ) {
-        return tripService.rejectDriver(tripId, AuthenticatedUser.getUserId());
-    }
-
     @PatchMapping(TripRoute.MATCH_FOUND)
     public Trip matchFound(
         @PathVariable("tripId") String tripId
