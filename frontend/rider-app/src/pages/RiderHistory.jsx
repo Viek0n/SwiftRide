@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const API = (process.env.API_GATEWAY_URL || "http://localhost:8080").replace(/\/+$/, "");
+const API = (process.env.REACT_APP_API_GATEWAY_URL || "http://localhost:8080").replace(/\/+$/, "");
 const SESSION_KEY = "swiftride.rider.session";
 
 export default function RiderHistory() {

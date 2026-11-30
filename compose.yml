@@ -111,7 +111,7 @@ services:
     build:
       context: ./frontend/rider-app
       args:
-        API_GATEWAY_URL: http://localhost:8080
+        API_GATEWAY_URL: https://api-gateway-7gob.onrender.com
     container_name: swiftride-rider
     restart: unless-stopped
     ports:
@@ -124,7 +124,7 @@ services:
     build:
       context: ./frontend/driver-app
       args:
-        API_GATEWAY_URL: http://localhost:8080
+        API_GATEWAY_URL: https://api-gateway-7gob.onrender.com
     container_name: swiftride-driver
     restart: unless-stopped
     ports:

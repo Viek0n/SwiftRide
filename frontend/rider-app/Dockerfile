@@ -1,13 +1,20 @@
 FROM node:20-alpine AS build
+
 WORKDIR /app
+
 COPY package*.json ./
 RUN npm install
+
 COPY . .
-ARG API_GATEWAY_URL=http://localhost:8080
-ENV API_GATEWAY_URL=$API_GATEWAY_URL
+
+ARG REACT_APP_API_GATEWAY_URL=http://localhost:8080
+ENV REACT_APP_API_GATEWAY_URL=$REACT_APP_API_GATEWAY_URL
+
 RUN npm run build
 
 FROM nginx:1.27-alpine
+
 COPY --from=build /app/build /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+
 EXPOSE 80

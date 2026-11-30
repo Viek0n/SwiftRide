@@ -1,7 +1,7 @@
 import { useState } from "react";
 import "./auth.css";
 
-const API_GATEWAY_BASE_URL = (process.env.API_GATEWAY_URL || "http://localhost:8080").replace(/\/+$/, "");
+const API_GATEWAY_BASE_URL = (process.env.REACT_APP_API_GATEWAY_URL || "http://localhost:8080").replace(/\/+$/, "");
 const SESSION_KEY = "swiftride.driver.session";
 
 async function postAuthRequest(path, body) {
