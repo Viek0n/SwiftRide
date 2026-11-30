@@ -20,7 +20,7 @@ The browser return endpoint only redirects to the configured web app. It does no
 | `GET` | `/payments/vnpay/ipn` | Receive VNPay server notification |
 | `GET` | `/payments/vnpay/return` | Redirect the browser to the configured web return URL |
 
-Rider endpoints require `X-Rider-Id` and checkout also requires `Idempotency-Key` (8–120 characters). Until JWT authentication is wired, the API Gateway must remove any client-supplied `X-Rider-Id`, set it from the authenticated token, and prevent direct public access to this service.
+Rider endpoints derive the rider identity from the authenticated JWT subject. Checkout also requires `Idempotency-Key` (8–120 characters). The API Gateway validates and forwards the bearer token, and direct public access to this service should remain blocked.
 
 ## RabbitMQ contract
 

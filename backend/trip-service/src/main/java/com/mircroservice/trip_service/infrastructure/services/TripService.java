@@ -95,7 +95,7 @@ public class TripService {
         return null;
     }
 
-    public List<Trip> getTripsForRider(String riderId) {
+    public List<Trip> getTripsForRider() {
         return tripRepository.findByRiderId(AuthenticatedUser.getUserId());
     }
 

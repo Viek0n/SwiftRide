@@ -30,10 +30,13 @@ public class PaymentController {
     // Tạo yêu cầu thanh toán (checkout) cho một chuyến đi cụ thể. Yêu cầu này sẽ tạo ra một URL thanh toán mà người dùng có thể sử dụng để thực hiện thanh toán.
     public CheckoutResponse createCheckout(
             @PathVariable String tripId,
-            @RequestHeader("X-Rider-Id") String riderId,
             @RequestHeader("Idempotency-Key") String idempotencyKey, //Idempotency giúp request lặp do người dùng bấm hai lần hoặc mạng chập chờn không dễ tạo ra nhiều attempt.
             HttpServletRequest request) {
-        return paymentService.createCheckout(tripId, riderId, idempotencyKey, request.getRemoteAddr());
+        return paymentService.createCheckout(
+                tripId,
+                AuthenticatedUser.getUserId(),
+                idempotencyKey,
+                request.getRemoteAddr());
     }
 
     @PostMapping(PaymentRoute.SIMULATE_SUCCESS)

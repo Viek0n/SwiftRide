@@ -250,9 +250,8 @@ export default function DriverTripMap() {
 
   async function pickedUp() {
     if (!trip?.id) return;
-    const driverId = getDriverId();
     try {
-      const current = await api(`/trips/${trip.id}/pickedup`, { method: "POST", body: JSON.stringify({ driverId }) });
+      const current = await api(`/trips/${trip.id}/pickedup`, { method: "POST" });
       setTrip(current);
       setPhase("inprogress");
     } catch (requestError) {

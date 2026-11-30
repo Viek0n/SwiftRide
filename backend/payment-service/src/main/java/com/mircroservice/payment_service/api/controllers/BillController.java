@@ -2,12 +2,12 @@ package com.mircroservice.payment_service.api.controllers;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.http.ResponseEntity;
 
 import com.mircroservice.payment_service.api.PaymentRoute;
+import com.mircroservice.payment_service.api.security.AuthenticatedUser;
 import com.mircroservice.payment_service.application.dto.PaymentStatusResponse;
 import com.mircroservice.payment_service.application.use_cases.ProcessPayment;
 
@@ -24,16 +24,16 @@ public class BillController {
 
     @GetMapping(PaymentRoute.PAYMENT_BY_TRIP)
     public PaymentStatusResponse getPaymentStatus(
-            @PathVariable String tripId,
-            @RequestHeader("X-Rider-Id") String riderId) {
-        return paymentService.getStatus(tripId, riderId);
+            @PathVariable String tripId) {
+        return paymentService.getStatus(tripId, AuthenticatedUser.getUserId());
     }
 
     @GetMapping(PaymentRoute.PAYMENT_BY_TRIP + "/wait")
     public ResponseEntity<PaymentStatusResponse> waitForPayment(
-            @PathVariable String tripId,
-            @RequestHeader("X-Rider-Id") String riderId) {
-        PaymentStatusResponse status = paymentService.waitForStatus(tripId, riderId);
+            @PathVariable String tripId) {
+        PaymentStatusResponse status = paymentService.waitForStatus(
+                tripId,
+                AuthenticatedUser.getUserId());
         return status == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(status);
     }
 }

@@ -229,14 +229,10 @@ export default function RiderTripMap({ navigate }) {
 
   useEffect(() => {
     if (phase !== "payment" || !trip?.id) return;
-    const riderId = getSession().user?.id;
-    if (!riderId) return;
     let cancelled = false;
     const waitForBill = async () => {
       try {
-        const currentBill = await api(`/payments/${trip.id}/wait`, {
-          headers: { "X-Rider-Id": riderId },
-        });
+        const currentBill = await api(`/payments/${trip.id}/wait`);
         if (cancelled) return;
         if (currentBill) setBill(currentBill);
         else window.setTimeout(waitForBill, 100);
@@ -291,12 +287,9 @@ export default function RiderTripMap({ navigate }) {
     setError("");
     setIsCreatingTrip(true);
     try {
-      const session = getSession();
-      const riderId = session.user?.id;
-      if (!riderId) throw new Error("Phiên đăng nhập không hợp lệ.");
       const requestedTrip = await api("/trips", {
         method: "POST",
-        body: JSON.stringify({ riderId, from: pickup, to: destination }),
+        body: JSON.stringify({ from: pickup, to: destination }),
       });
       const persistedRoute = requestedTrip.route?.geometry?.coordinates;
       if (Array.isArray(persistedRoute) && persistedRoute.length > 1) {
@@ -360,11 +353,9 @@ export default function RiderTripMap({ navigate }) {
   async function openPayment() {
     if (!bill) return;
     try {
-      const session = getSession();
       const result = await api(`/payments/${trip.id}/checkout`, {
         method: "POST",
         headers: {
-          "X-Rider-Id": session.user?.id || "",
           "Idempotency-Key": `${trip.id}-${Date.now()}`,
         },
       });

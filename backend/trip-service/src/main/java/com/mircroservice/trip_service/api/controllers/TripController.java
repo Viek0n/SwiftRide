@@ -56,10 +56,8 @@ public class TripController {
     }
 
     @GetMapping
-    public List<Trip> getTripsForRider(
-        @RequestParam(required = false) String riderId
-    ) {
-        return tripService.getTripsForRider(riderId);
+    public List<Trip> getTripsForRider() {
+        return tripService.getTripsForRider();
     }
 
     @PatchMapping(TripRoute.RIDER_ACCEPT)
