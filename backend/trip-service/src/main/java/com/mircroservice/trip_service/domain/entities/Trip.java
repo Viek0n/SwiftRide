@@ -108,7 +108,7 @@ public class Trip {
     }
 
     public void markMatchingFailed() {
-        if (status == TripStatus.MATCHINGFAIL) return;
+        if (status == TripStatus.MATCHINGFAIL || status == TripStatus.CANCELLED) return;
         transitionTo(currentState().markMatchingFailed());
         this.driverId = null;
     }

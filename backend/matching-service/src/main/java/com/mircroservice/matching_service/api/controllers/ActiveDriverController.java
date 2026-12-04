@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mircroservice.matching_service.api.routes.ActiveDriverRoute;
 import com.mircroservice.matching_service.api.security.AuthenticatedUser;
+import com.mircroservice.matching_service.application.usecases.matching.FindActiveDriverUseCase;
 import com.mircroservice.matching_service.application.usecases.matching.DriverLocationUpdateUseCase;
 import com.mircroservice.matching_service.application.usecases.matching.DriverStartMatchingUseCase;
 import com.mircroservice.matching_service.application.usecases.matching.DriverStopMatchingUseCase;
@@ -21,9 +22,15 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor 
 @RequestMapping(ActiveDriverRoute.BASE)
 public class ActiveDriverController {
+    private final FindActiveDriverUseCase findActiveDriver;
     private final DriverLocationUpdateUseCase locationUpdate;
     private final DriverStartMatchingUseCase startMatching;
     private final DriverStopMatchingUseCase stopMatching;
+
+    @GetMapping(ActiveDriverRoute.LOCATION)
+    public ResponseEntity<ActiveDriver> getActiveDriver() {
+        return ResponseEntity.of(findActiveDriver.execute(AuthenticatedUser.getUserId()));
+    }
 
     @PutMapping(ActiveDriverRoute.LOCATION)
     public ResponseEntity<ActiveDriver> updateLocation(

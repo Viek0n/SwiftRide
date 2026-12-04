@@ -76,7 +76,7 @@ export default function DriverTripMap() {
     if (!driverId) throw new Error("Phiên tài xế không hợp lệ. Hãy đăng nhập lại.");
     const activeTrip = await api("/trips/me/active", { signal });
     let state = null;
-    try { state = await api(`/active-drivers/${encodeURIComponent(driverId)}`, { signal }); }
+    try { state = await api("/active-drivers/me", { signal }); }
     catch (failure) { if (failure.status !== 404) throw failure; }
     const offers = activeTrip ? [] : await api("/trips/me/offers", { signal });
     const next = recoverDriverPhase(activeTrip, state, offers);
