@@ -63,8 +63,6 @@ services:
       SPRING_RABBITMQ_USERNAME: guest
       SPRING_RABBITMQ_PASSWORD: guest
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
-      VNPAY_RETURN_URL: http://localhost:8082/payments/vnpay/return
-      WEB_RETURN_URL: http://localhost:3001/payment-result
     depends_on:
       rabbitmq:
         condition: service_healthy

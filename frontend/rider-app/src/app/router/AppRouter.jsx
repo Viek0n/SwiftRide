@@ -6,10 +6,12 @@ import DriverMap from "../../pages/DriverMap";
 import DriverHistory from "../../pages/DriverHistory";
 import DriverProfile from "../../pages/DriverProfile";
 import AuthPage from "../../pages/auth/AuthPage";
+import PaymentResult from "../../pages/PaymentResult";
 
 const SESSION_KEY = "swiftride.rider.session";
 
 const pages = [
+  { match: (path) => path === "/payment-result", title: "Thanh toán", subtitle: "Kiểm tra trạng thái giao dịch VNPay.", component: PaymentResult },
   { match: (path) => path === "/rider/orders", title: "Danh sách chuyến mới", subtitle: "Các yêu cầu chuyến đi phù hợp gần bạn.", component: DriverOrders },
   { match: (path) => /^\/rider\/orders\/[^/]+$/.test(path), title: "Chi tiết chuyến", subtitle: "Xem thông tin và quyết định nhận chuyến.", component: DriverOrderDetail },
   { match: (path) => path === "/rider/active-trip", title: "Chuyến đang thực hiện", subtitle: "Theo dõi tiến trình chuyến đi hiện tại.", component: DriverActiveTrip },

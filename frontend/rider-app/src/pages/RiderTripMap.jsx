@@ -415,7 +415,7 @@ export default function RiderTripMap({ navigate }) {
       });
       const url = result.paymentUrl || result.payUrl || result.url;
       setPaymentUrl(url || "");
-      if (url) window.open(url, "_blank", "noopener,noreferrer");
+      if (url) window.location.assign(url);
     } catch (requestError) {
       setError(requestError.message);
     }

@@ -23,7 +23,7 @@ public class GatewaySecurityConfiguration {
         return http
             .csrf(ServerHttpSecurity.CsrfSpec::disable)
             .authorizeExchange(exchange -> exchange
-                .pathMatchers("/auth/**", "/actuator/health").permitAll()
+                .pathMatchers("/auth/**", "/actuator/health", "/payments/vnpay/**").permitAll()
                 .anyExchange().authenticated()
             )
             .oauth2ResourceServer(oauth2 ->

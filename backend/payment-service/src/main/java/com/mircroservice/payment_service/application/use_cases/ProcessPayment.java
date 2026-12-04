@@ -144,41 +144,6 @@ public class ProcessPayment {
         return checkoutResponse(bill, attempt);
     }
 
-    public PaymentStatusResponse simulateSuccess(String tripId, String riderId) {
-        Bill bill = findBill(tripId);
-        verifyRider(bill, riderId);
-
-        if (bill.getStatus() == BillStatus.SUCCEEDED) {
-            ensurePaymentSuccessEvent(bill);
-            return paymentStatus(bill);
-        }
-        if (bill.getStatus() == BillStatus.REQUIRES_REVIEW) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Payment requires support review");
-        }
-
-        Instant now = Instant.now();
-        PaymentAttempt attempt = latestAttempt(bill);
-        if (attempt == null) {
-            attempt = new PaymentAttempt();
-            attempt.setId(new ObjectId().toHexString());
-            attempt.setIdempotencyKey("simulate-" + bill.getTripId());
-            attempt.setCreatedAt(now);
-            bill.getAttempts().add(attempt);
-        }
-
-        String transactionId = "SIMULATED-" + new ObjectId().toHexString();
-        attempt.setStatus(PaymentAttemptStatus.SUCCEEDED);
-        attempt.setGatewayTransactionId(transactionId);
-        attempt.setResponseCode("00");
-        attempt.setUpdatedAt(now);
-        appendLedger(bill, transactionId, "PAYMENT_CAPTURED", "TRIP_FUNDS_PAYABLE", now);
-        appendPaymentSuccessEvent(bill, transactionId, now);
-        bill.setStatus(BillStatus.SUCCEEDED);
-        bill.setUpdatedAt(now);
-        bills.save(bill);
-        return paymentStatus(bill);
-    }
-
     //Lấy thông tin hóa đơn theo tripId
     public PaymentStatusResponse getStatus(String tripId, String riderId) {
         Bill bill = findBill(tripId);
@@ -379,29 +344,6 @@ public class ProcessPayment {
                 transactionId,
                 now,
                 null));
-    }
-
-    private void ensurePaymentSuccessEvent(Bill bill) {
-        if (bill.getOutboxEvents() == null) {
-            bill.setOutboxEvents(new ArrayList<>());
-        }
-
-        boolean alreadyQueued = bill.getOutboxEvents().stream()
-                .anyMatch(event -> "payment.succeed".equals(event.getEventType()));
-        if (alreadyQueued) {
-            return;
-        }
-
-        PaymentAttempt attempt = latestAttempt(bill);
-        String transactionId = attempt == null ? null : attempt.getGatewayTransactionId();
-        if (transactionId == null || transactionId.isBlank()) {
-            transactionId = "RECOVERED-" + new ObjectId().toHexString();
-        }
-
-        Instant now = Instant.now();
-        appendPaymentSuccessEvent(bill, transactionId, now);
-        bill.setUpdatedAt(now);
-        bills.save(bill);
     }
 
     private PaymentStatusResponse paymentStatus(Bill bill) {

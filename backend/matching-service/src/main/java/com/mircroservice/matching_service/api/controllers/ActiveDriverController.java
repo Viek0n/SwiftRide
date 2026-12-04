@@ -13,7 +13,6 @@ import com.mircroservice.matching_service.application.usecases.matching.DriverLo
 import com.mircroservice.matching_service.application.usecases.matching.DriverStartMatchingUseCase;
 import com.mircroservice.matching_service.application.usecases.matching.DriverStopMatchingUseCase;
 import com.mircroservice.matching_service.domain.entities.ActiveDriver;
-import com.mircroservice.matching_service.domain.repositories.ActiveDriverRepository;
 import com.mircroservice.matching_service.domain.value_objects.Position;
 
 import lombok.AllArgsConstructor;

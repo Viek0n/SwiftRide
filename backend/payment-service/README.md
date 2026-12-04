@@ -4,12 +4,12 @@ The service owns one MongoDB `Bill` per trip. A bill embeds its payment attempts
 
 ## Flow
 
-1. Consume `RideCompleted` from RabbitMQ and create a pending bill using the amount fixed by Matching Service and persisted by Trip Service.
+1. Consume `TripCompleted` from RabbitMQ and create a pending bill using the amount fixed by Matching Service and persisted by Trip Service.
 2. The rider starts a VNPay checkout. Repeating a request with the same idempotency key returns the same attempt and URL. A different attempt is allowed only after the previous attempt has a definitive failure.
 3. Verify the signed VNPay IPN, merchant code, amount, and currency. A successful capture appends a balanced ledger journal and a `PaymentSettled` outbox event in the bill document.
 4. Publish the outbox event to RabbitMQ. Delivery is at-least-once; Trip Service consumers must deduplicate by `eventId`.
 
-The browser return endpoint only redirects to the configured web app. It does not settle a payment; the rider should poll the payment status endpoint while the IPN is being processed.
+The browser return endpoint only redirects to the configured web app. It does not settle a payment; the rider app polls the payment status endpoint while the IPN is being processed. Checkout returns to the rider app in the same browser tab so the authenticated session remains available to the status page.
 
 ## HTTP endpoints
 
@@ -24,10 +24,10 @@ Rider endpoints derive the rider identity from the authenticated JWT subject. Ch
 
 ## RabbitMQ contract
 
-When `RABBITMQ_ENABLED=true`, the service declares the durable `swiftride.events` topic exchange and consumes:
+When `RABBITMQ_ENABLED=true`, the service declares the durable `trip.exchange` direct exchange and consumes:
 
-- Routing key: `trip.ride-completed`
-- Queue: `RIDE_COMPLETED_QUEUE` (default `swiftride.trip.ride-completed`)
+- Routing key: `trip.completed`
+- Queue: `RIDE_COMPLETED_QUEUE` (default `payment.trip.completed`)
 - Payload:
 
 ```json
@@ -43,7 +43,7 @@ When `RABBITMQ_ENABLED=true`, the service declares the durable `swiftride.events
 
 After capture, `PaymentSettled` is published with an `eventId`, trip/rider IDs, amount, currency, gateway transaction ID, and occurrence time. Failed messages are sent to the queue's `.dlq`; this version does not automatically retry messages.
 
-The current Trip Service does not yet publish `RideCompleted` (its completion use case is still a stub), and no Trip Service consumer for `PaymentSettled` is wired yet. The payment-side event contracts are in place, but the end-to-end trip transition requires those two integrations.
+Trip Service publishes the completed-trip event and consumes the `payment.succeed` event to mark a trip paid.
 
 ## Configuration
 
@@ -52,9 +52,11 @@ The current Trip Service does not yet publish `RideCompleted` (its completion us
 | `MONGODB_URI` | Payment database URI (default `mongodb://localhost:27017/swiftride_payment`) |
 | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` | VNPay merchant credentials |
 | `VNPAY_PAYMENT_URL` | VNPay checkout endpoint (defaults to sandbox) |
-| `VNPAY_RETURN_URL` | Public backend browser-return URL |
+| `VNPAY_RETURN_URL` | Browser-return URL through the API Gateway; set this to a publicly reachable HTTPS URL when testing VNPay |
 | `WEB_RETURN_URL` | Rider web-app return URL |
 | `RABBITMQ_ENABLED` | Enable event consumption and outbox publishing (default `false`) |
 | `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD` | RabbitMQ connection |
+
+Set `VNPAY_TMN_CODE` and `VNPAY_HASH_SECRET` to the sandbox merchant credentials. In the VNPay sandbox merchant settings, configure the IPN URL as `<public-api-gateway-url>/payments/vnpay/ipn`. The local default return URL uses the API Gateway at `http://localhost:8080`; it is suitable only when the browser runs on the same machine and is not reachable by VNPay's servers. For an end-to-end sandbox test, expose the gateway through an HTTPS tunnel or deploy it publicly, then set `VNPAY_RETURN_URL` and the merchant IPN URL to that public address.
 
 This version has no COD, no automatic charge retry, no rider-attempt cap or payment expiry policy, no driver/platform payout split, and no refund execution. A second successful capture is journaled as payable-to-customer and marked `REQUIRES_REVIEW`; it is not automatically refunded.
