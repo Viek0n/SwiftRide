@@ -15,9 +15,33 @@ import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.NimbusReactiveJwtDecoder;
 import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
 import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.reactive.CorsWebFilter;
+import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
 @Configuration
 public class GatewaySecurityConfiguration {
+
+    @Bean
+    CorsWebFilter corsWebFilter(
+        @Value("${RIDER_APP:https://swift-ride-rider.vercel.app}") String riderApp,
+        @Value("${DRIVER_APP:https://swift-ride-driver.vercel.app}") String driverApp
+    ) {
+        CorsConfiguration cors = new CorsConfiguration();
+        cors.setAllowCredentials(true);
+        cors.addAllowedOrigin(riderApp);
+        cors.addAllowedOrigin(driverApp);
+        cors.addAllowedOrigin("http://localhost:3000");
+        cors.addAllowedOrigin("http://localhost:3001");
+        cors.addAllowedOriginPattern("https://*.vercel.app");
+        cors.addAllowedHeader("*");
+        cors.addAllowedMethod("*");
+        cors.setMaxAge(1800L);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", cors);
+        return new CorsWebFilter(source);
+    }
 
     @Bean
     SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {

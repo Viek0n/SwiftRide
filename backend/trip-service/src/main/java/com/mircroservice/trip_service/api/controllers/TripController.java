@@ -111,11 +111,11 @@ public class TripController {
 
     @PatchMapping(TripRoute.DRIVER_CANCEL)
     public Trip driverCancelDTrip(@PathVariable("tripId") String tripId) {
-        return tripService.cancelTrip(tripId);
+        return tripService.cancelTripByDriver(tripId);
     }
 
     @PatchMapping(TripRoute.RIDER_CANCEL)
     public Trip riderCancelTrip(@PathVariable("tripId") String tripId) {
-        return tripService.cancelTrip(tripId);
+        return tripService.cancelTripByRider(tripId);
     }
 }

@@ -239,6 +239,35 @@ public class TripService {
         return tripRepository.save(trip);
     }
 
+    public Trip cancelTripByRider(String tripId) {
+        var trip = getTrip(tripId);
+        String riderId = AuthenticatedUser.getUserId();
+        if (!riderId.equals(trip.getRiderId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Rider does not own this trip");
+        }
+        if (trip.getStatus() == TripStatus.CANCELLED) {
+            return trip;
+        }
+        if (trip.getStatus() == TripStatus.MATCHING && trip.getDriverId() != null) {
+            matchingService.decline(tripId, trip.getDriverId());
+        }
+        trip.cancel();
+        return tripRepository.save(trip);
+    }
+
+    public Trip cancelTripByDriver(String tripId) {
+        var trip = getTrip(tripId);
+        String driverId = AuthenticatedUser.getUserId();
+        if (!driverId.equals(trip.getDriverId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Driver is not assigned to this trip");
+        }
+        if (trip.getStatus() == TripStatus.CANCELLED) {
+            return trip;
+        }
+        trip.cancel();
+        return tripRepository.save(trip);
+    }
+
     public Trip markMatchingFailed(String tripId) {
         var trip = getTrip(tripId);
         trip.markMatchingFailed();
