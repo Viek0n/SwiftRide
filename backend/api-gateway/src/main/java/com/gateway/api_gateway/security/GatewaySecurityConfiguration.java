@@ -8,6 +8,8 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
@@ -23,6 +25,7 @@ import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 public class GatewaySecurityConfiguration {
 
     @Bean
+    @Order(Ordered.HIGHEST_PRECEDENCE)
     CorsWebFilter corsWebFilter(
         @Value("${RIDER_APP:https://swift-ride-rider.vercel.app}") String riderApp,
         @Value("${DRIVER_APP:https://swift-ride-driver.vercel.app}") String driverApp

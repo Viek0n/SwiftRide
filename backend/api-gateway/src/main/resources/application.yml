@@ -13,6 +13,22 @@ spring:
     gateway:
       server:
         webflux:
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowed-origins:
+                  - ${RIDER_APP:https://swift-ride-rider.vercel.app}
+                  - ${DRIVER_APP:https://swift-ride-driver.vercel.app}
+                  - http://localhost:3000
+                  - http://localhost:3001
+                allowed-origin-patterns:
+                  - https://*.vercel.app
+                allowed-headers:
+                  - "*"
+                allowed-methods:
+                  - "*"
+                allow-credentials: true
+                max-age: 1800
           routes:
 
             # Driver offers share /api/trips in matching-service, so route them first.

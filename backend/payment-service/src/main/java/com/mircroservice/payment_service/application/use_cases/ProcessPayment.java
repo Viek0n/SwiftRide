@@ -3,8 +3,11 @@ package com.mircroservice.payment_service.application.use_cases;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import org.bson.types.ObjectId;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
@@ -30,6 +33,7 @@ import com.mircroservice.payment_service.domain.interfaces.PaymentProcessor;
 //Lớp này xử lý các nghiệp vụ liên quan đến thanh toán, bao gồm tạo hóa đơn, tạo yêu cầu thanh toán, kiểm tra trạng thái thanh toán và xử lý thông báo từ cổng thanh toán VNPay.
 public class ProcessPayment {
     private static final String VND = "VND";
+    private static final Logger log = LoggerFactory.getLogger(ProcessPayment.class);
     private final BillRepository bills;
     private final PaymentProcessor paymentProcessor;
 
@@ -210,12 +214,6 @@ public class ProcessPayment {
         } catch (ArithmeticException | NumberFormatException ex) {
             return new VnpayIpnResult("04", "Amount invalid");
         }
-        if (!bill.getCurrency().equals(parameters.get("vnp_CurrCode"))) {
-            return new VnpayIpnResult("04", "Currency invalid");
-        }
-        if ("00".equals(responseCode) && !hasText(transactionId)) {
-            return new VnpayIpnResult("99", "Transaction reference missing");
-        }
 
         if ("00".equals(responseCode)) {
             return settleSuccess(bill, attempt, transactionId, responseCode);
@@ -242,7 +240,7 @@ public class ProcessPayment {
         try {
             long amount = Long.parseLong(parameters.getOrDefault("vnp_Amount", ""));
             if (amount != Math.multiplyExact(bill.getAmount(), 100)
-                    || !bill.getCurrency().equals(parameters.get("vnp_CurrCode"))) {
+                    || !currenciesMatch(bill.getCurrency(), parameters.get("vnp_CurrCode"))) {
                 return new PaymentReturnStatus(bill.getTripId(), "invalid_amount");
             }
         } catch (ArithmeticException | NumberFormatException ex) {
@@ -404,6 +402,26 @@ public class ProcessPayment {
 
     private boolean hasText(String value) {
         return value != null && !value.isBlank();
+    }
+
+    private boolean currenciesMatch(String expected, String actual) {
+        if (!hasText(expected)) {
+            return false;
+        }
+        if (!hasText(actual)) {
+            return VND.equalsIgnoreCase(expected.trim());
+        }
+        return expected.trim().equalsIgnoreCase(actual.trim());
+    }
+
+    private String currencyForLog(String currency) {
+        if (!hasText(currency)) {
+            return "<missing>";
+        }
+        String normalized = currency.trim();
+        return normalized.matches("[A-Za-z]{3}")
+                ? normalized.toUpperCase(Locale.ROOT)
+                : "<invalid-format>";
     }
 
     public record VnpayIpnResult(String responseCode, String message) {

@@ -45,6 +45,7 @@ class ProcessPaymentTests {
         Map<String, String> ipn = validIpn(checkout.attemptId(), "2500000");
         ipn.put("vnp_ResponseCode", "00");
         ipn.put("vnp_TransactionNo", "gateway-transaction-1");
+        ipn.put("vnp_CurrCode", "vnd");
 
         var firstResult = service.processIpn(ipn);
         var duplicateResult = service.processIpn(ipn);
@@ -54,9 +55,31 @@ class ProcessPaymentTests {
         assertEquals("02", duplicateResult.responseCode());
         assertEquals(1, bill.getLedgerTransactions().size());
         assertEquals(1, bill.getOutboxEvents().size());
+        assertEquals("payment.succeed", bill.getOutboxEvents().get(0).getEventType());
+        assertEquals("success", service.getReturnStatus(ipn).status());
         assertEquals(bill.getLedgerTransactions().get(0).getEntries().get(0).getAmount(),
                 bill.getLedgerTransactions().get(0).getEntries().get(1).getAmount());
         assertEquals("SUCCEEDED", bill.getStatus().name());
+    }
+
+    @Test
+    void reportsCurrencyMismatchSeparatelyFromAmountMismatch() {
+        InMemoryBillRepository repository = new InMemoryBillRepository();
+        ProcessPayment service = new ProcessPayment(repository, new FakePaymentProcessor());
+        service.registerCompletedRide(new RideCompletedEvent("trip-currency", "rider-1", 25_000, "VND", "quote-1", null));
+        var checkout = service.createCheckout("trip-currency", "rider-1", "idempotency-currency", "127.0.0.1");
+        Map<String, String> ipn = validIpn(checkout.attemptId(), "2500000");
+        ipn.put("vnp_ResponseCode", "00");
+        ipn.put("vnp_TransactionNo", "gateway-transaction-currency");
+        ipn.put("vnp_CurrCode", "USD");
+
+        var result = service.processIpn(ipn);
+        Bill bill = repository.findByTripId("trip-currency").orElseThrow();
+
+        assertEquals("04", result.responseCode());
+        assertEquals("Currency invalid", result.message());
+        assertEquals("PENDING", bill.getStatus().name());
+        assertEquals(0, bill.getOutboxEvents().size());
     }
 
     @Test
