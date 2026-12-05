@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Repository;
 
 import com.mircroservice.trip_service.domain.entities.Trip;
+import com.mircroservice.trip_service.domain.enums.TripStatus;
 import com.mircroservice.trip_service.domain.repositories.TripRepository;
 import com.mircroservice.trip_service.infrastructure.documents.TripDocument;
 
@@ -38,6 +39,14 @@ public class TripMongoRepository implements TripRepository {
     @Override
     public List<Trip> findByRiderId(String riderId) {
         return mongoRepository.findByRiderId(riderId)
+                .stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<Trip> findByDriverIdAndStatusIn(String driverId, List<TripStatus> statuses) {
+        return mongoRepository.findByDriverIdAndStatusInOrderByCreatedAtDesc(driverId, statuses)
                 .stream()
                 .map(mapper::toDomain)
                 .toList();

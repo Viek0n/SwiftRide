@@ -6,13 +6,14 @@ const POLL_INTERVAL_MS = 2000;
 const TERMINAL_STATUSES = new Set(["SUCCEEDED", "FAILED", "REQUIRES_REVIEW"]);
 
 export default function PaymentResult({ navigate }) {
-  const tripId = new URLSearchParams(window.location.search).get("tripId");
+  const searchParams = new URLSearchParams(window.location.search);
+  const tripId = searchParams.get("tripId");
+  const returnStatus = searchParams.get("status");
   const [payment, setPayment] = useState(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!tripId) {
-      setError("Không tìm thấy mã chuyến đi trong kết quả thanh toán.");
+    if (returnStatus === "success" || !tripId) {
       return undefined;
     }
 
@@ -57,23 +58,15 @@ export default function PaymentResult({ navigate }) {
       cancelled = true;
       window.clearTimeout(timeoutId);
     };
-  }, [tripId]);
+  }, [tripId, returnStatus]);
 
-  const status = payment?.status;
-  const title = status === "SUCCEEDED"
+  const isSuccess = returnStatus === "success" || payment?.status === "SUCCEEDED";
+  const title = isSuccess
     ? "Thanh toán thành công"
-    : status === "FAILED"
-      ? "Thanh toán chưa thành công"
-      : status === "REQUIRES_REVIEW"
-        ? "Giao dịch cần được kiểm tra"
-        : "Đang xác nhận thanh toán";
-  const message = status === "SUCCEEDED"
+    : "Thanh toán chưa được xác nhận";
+  const message = isSuccess
     ? "Giao dịch đã được VNPay xác nhận."
-    : status === "FAILED"
-      ? "VNPay không hoàn tất giao dịch. Bạn có thể quay lại ứng dụng để thử lại."
-      : status === "REQUIRES_REVIEW"
-        ? "Giao dịch cần được bộ phận hỗ trợ kiểm tra trước khi tiếp tục."
-        : "SwiftRide đang chờ thông báo xác nhận từ VNPay. Trang này sẽ tự cập nhật.";
+    : "SwiftRide chưa thể xác nhận thanh toán. Vui lòng kiểm tra lại sau.";
 
   return (
     <section className="panel" aria-live="polite">
@@ -83,7 +76,6 @@ export default function PaymentResult({ navigate }) {
           <p>{message}</p>
         </div>
       </div>
-      {tripId && <p>Mã chuyến: {tripId}</p>}
       {error && <p role="alert" className="map-error">{error}</p>}
       <button className="button button-primary" onClick={() => navigate("/rider/map")}>
         Quay lại SwiftRide

@@ -69,6 +69,11 @@ public class TripService {
         return tripRepository.findActiveByDriverId(AuthenticatedUser.getUserId());
     }
 
+    public List<Trip> getTripHistoryForDriver(String driverId) {
+        return tripRepository.findByDriverIdAndStatusIn(
+                driverId, List.of(TripStatus.COMPLETE, TripStatus.PAID));
+    }
+
     public Trip getTripForCurrentUser(String tripId) {
         Trip trip = getTrip(tripId);
         String userId = AuthenticatedUser.getUserId();

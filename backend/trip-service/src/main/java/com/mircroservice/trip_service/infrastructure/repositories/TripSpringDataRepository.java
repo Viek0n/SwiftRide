@@ -11,6 +11,10 @@ public interface TripSpringDataRepository
 
     List<TripDocument> findByRiderId(String riderId);
 
+    List<TripDocument> findByDriverIdAndStatusInOrderByCreatedAtDesc(
+        String driverId,
+        java.util.Collection<com.mircroservice.trip_service.domain.enums.TripStatus> statuses);
+
     java.util.Optional<TripDocument> findFirstByDriverIdAndStatusInOrderByCreatedAtDesc(
         String driverId,
         java.util.Collection<com.mircroservice.trip_service.domain.enums.TripStatus> statuses);

@@ -4,6 +4,7 @@ public class TripRoute {
     public static final String BASE = "api/trips";
 
     public static final String GET = "/{tripId}";
+    public static final String MY_HISTORY = "/me/history";
     public static final String MY_OFFERS = "/me/offers";
     public static final String MY_OFFERS_WAIT = "/me/offers/wait";
 

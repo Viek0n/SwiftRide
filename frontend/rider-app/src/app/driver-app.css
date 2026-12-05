@@ -677,6 +677,8 @@ body { background: #e9edf4; }
 .pickup-location-button:hover .ride-location-copy strong, .pickup-location-button:focus-visible .ride-location-copy strong { color: #3559dc; }
 .pickup-location-button:focus-visible { outline: 2px solid #4263eb; outline-offset: 2px; border-radius: 5px; }
 .pickup-location-button:disabled { cursor: progress; opacity: .7; }
+.pickup-current-location { min-height: 28px; display: flex; align-items: center; gap: 5px; padding-left: 17px; color: #4263eb; font-size: 9px; font-weight: 600; }
+.pickup-current-location:hover { color: #3559dc; }
 .locate-icon { color: #4263eb; font-size: 17px; line-height: 1; }
 .ride-location-marker { width: 8px; height: 8px; flex: 0 0 auto; border: 2px solid #4d69e9; border-radius: 50%; }
 .destination-marker { border-color: #ef846f; background: #ef846f; }

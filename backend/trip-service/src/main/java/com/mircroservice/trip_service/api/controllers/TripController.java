@@ -47,6 +47,11 @@ public class TripController {
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
+    @GetMapping(TripRoute.MY_HISTORY)
+    public List<Trip> getTripHistoryForCurrentDriver() {
+        return tripService.getTripHistoryForDriver(AuthenticatedUser.getUserId());
+    }
+
     @GetMapping(TripRoute.GET)
     public Trip getTrip(
         @PathVariable("tripId") String tripId

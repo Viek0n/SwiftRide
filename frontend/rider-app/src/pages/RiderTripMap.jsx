@@ -157,12 +157,14 @@ export default function RiderTripMap({ navigate }) {
   const mapRef = useRef(null);
   const pickupMarkerRef = useRef(null);
   const destinationMarkerRef = useRef(null);
+  const pickupSearchRequestRef = useRef(0);
   const [pickup, setPickup] = useState(null);
   const [destination, setDestination] = useState(null);
   const [mapLoaded, setMapLoaded] = useState(false);
-  const [pickupText, setPickupText] = useState("Vị trí hiện tại");
+  const [pickupText, setPickupText] = useState("");
   const [isLocating, setIsLocating] = useState(false);
   const [destinationText, setDestinationText] = useState("");
+  const [pickupSearchResults, setPickupSearchResults] = useState([]);
   const [searchResults, setSearchResults] = useState([]);
   const [phase, setPhase] = useState("form");
   const [trip, setTrip] = useState(null);
@@ -289,7 +291,9 @@ export default function RiderTripMap({ navigate }) {
   }, [phase, trip?.id]);
 
   async function locateSelf() {
+    pickupSearchRequestRef.current += 1;
     setError("");
+    setPickupSearchResults([]);
     if (!navigator.geolocation) {
       setError("Trình duyệt không hỗ trợ định vị.");
       return;
@@ -311,6 +315,28 @@ export default function RiderTripMap({ navigate }) {
       setError("Không thể truy cập vị trí. Hãy cho phép trình duyệt sử dụng vị trí của bạn.");
       setIsLocating(false);
     }, { enableHighAccuracy: true, timeout: 10000 });
+  }
+
+  async function searchPickup(value) {
+    const requestId = ++pickupSearchRequestRef.current;
+    setPickupText(value);
+    setPickup(null);
+    setPickupSearchResults([]);
+    setError("");
+
+    if (value.trim().length < 3) {
+      return;
+    }
+
+    try {
+      const results = await geocode(value.trim());
+      if (requestId === pickupSearchRequestRef.current) setPickupSearchResults(results);
+    } catch {
+      if (requestId === pickupSearchRequestRef.current) {
+        setPickupSearchResults([]);
+        setError("Không kết nối được dịch vụ tìm địa chỉ. Hãy thử dùng vị trí hiện tại.");
+      }
+    }
   }
 
   async function searchDestination(value) {
@@ -429,18 +455,39 @@ export default function RiderTripMap({ navigate }) {
       {phase === "form" && (
         <div className="map-start-panel rider-location-panel">
           <div className="ride-location-fields">
-            <button
-              type="button"
-              className="ride-location-field pickup-location-button"
-              onClick={locateSelf}
-              disabled={isLocating}
-              aria-label="Xác định vị trí hiện tại của tôi"
-              aria-busy={isLocating}
-            >
-              <span className="ride-location-marker pickup-marker" />
-              <span className="ride-location-copy"><small>ĐIỂM ĐÓN · NHẤN ĐỂ ĐỊNH VỊ</small><strong>{isLocating ? "Đang xác định vị trí..." : pickupText}</strong></span>
-              <span className="locate-icon" aria-hidden="true">◎</span>
-            </button>
+            <div className="destination-picker pickup-picker">
+              <label className="ride-location-field" htmlFor="pickup-address">
+                <span className="ride-location-marker pickup-marker" />
+                <span className="ride-location-copy"><small>ĐIỂM ĐÓN</small>
+                  <input id="pickup-address" value={pickupText} placeholder="Nhập địa chỉ đón" disabled={isLocating} onChange={(event) => searchPickup(event.target.value)} />
+                </span>
+              </label>
+              <button
+                type="button"
+                className="pickup-location-button pickup-current-location"
+                onClick={locateSelf}
+                disabled={isLocating}
+                aria-label="Dùng vị trí hiện tại làm điểm đón"
+                aria-busy={isLocating}
+              >
+                <span className="locate-icon" aria-hidden="true">◎</span>
+                {isLocating ? "Đang xác định vị trí..." : "Dùng vị trí hiện tại"}
+              </button>
+              {pickupSearchResults.length > 0 && (
+                <div className="destination-options">
+                  {pickupSearchResults.map((result) => (
+                    <button key={result.place_id} type="button" onClick={() => {
+                      pickupSearchRequestRef.current += 1;
+                      const point = { latitude: Number(result.lat), longitude: Number(result.lon) };
+                      setPickup(point);
+                      setPickupText(result.display_name);
+                      setPickupSearchResults([]);
+                      mapRef.current?.flyTo({ center: [point.longitude, point.latitude], zoom: 16 });
+                    }}>{result.display_name}</button>
+                  ))}
+                </div>
+              )}
+            </div>
             <div className="ride-location-divider" />
             <div className="destination-picker">
               <label className="ride-location-field" htmlFor="destination-address">
@@ -452,7 +499,7 @@ export default function RiderTripMap({ navigate }) {
               {searchResults.length > 0 && (
                 <div className="destination-options">
                   {searchResults.map((result) => (
-                    <button key={result.place_id} onClick={() => {
+                    <button key={result.place_id} type="button" onClick={() => {
                       const point = { latitude: Number(result.lat), longitude: Number(result.lon) };
                       setDestination(point);
                       setDestinationText(result.display_name);
