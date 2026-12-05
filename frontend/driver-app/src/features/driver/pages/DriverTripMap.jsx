@@ -22,7 +22,12 @@ async function api(path, options = {}) {
   try {
     response = await fetch(`${API}${path}`, {
       ...options,
-      headers: { "Content-Type": "application/json", ...(session.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {}), ...options.headers },
+      headers: {
+        "Content-Type": "application/json",
+        "ngrok-skip-browser-warning": "true",
+        ...(session.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {}),
+        ...options.headers,
+      },
     });
   } catch (cause) {
     if (cause.name === "AbortError") throw cause;

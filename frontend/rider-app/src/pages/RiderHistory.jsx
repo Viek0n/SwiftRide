@@ -14,7 +14,10 @@ export default function RiderHistory() {
       try {
         const session = JSON.parse(window.sessionStorage.getItem(SESSION_KEY) || "{}");
         const response = await fetch(`${API}/trips`, {
-          headers: session.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {},
+          headers: {
+            "ngrok-skip-browser-warning": "true",
+            ...(session.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {}),
+          },
         });
         if (!response.ok) throw new Error(`Không thể tải lịch sử (${response.status})`);
         const data = await response.json();

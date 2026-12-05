@@ -23,9 +23,10 @@ export default function PaymentResult({ navigate }) {
       try {
         const session = JSON.parse(window.sessionStorage.getItem(SESSION_KEY) || "{}");
         const response = await fetch(`${API}/payments/${encodeURIComponent(tripId)}`, {
-          headers: session.accessToken
-            ? { Authorization: `Bearer ${session.accessToken}` }
-            : {},
+          headers: {
+            "ngrok-skip-browser-warning": "true",
+            ...(session.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {}),
+          },
         });
         const text = await response.text();
         let body = {};

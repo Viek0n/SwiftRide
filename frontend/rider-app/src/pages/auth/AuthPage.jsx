@@ -7,7 +7,10 @@ const SESSION_KEY = "swiftride.rider.session";
 async function postAuthRequest(path, body) {
   const response = await fetch(`${API_GATEWAY_BASE_URL}/auth${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "ngrok-skip-browser-warning": "true",
+    },
     body: JSON.stringify(body),
   });
   const text = await response.text();
