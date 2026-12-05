@@ -17,6 +17,7 @@ import {
 maplibregl.setWorkerUrl(`${process.env.PUBLIC_URL || ""}/maplibre-gl-worker.mjs?v=${maplibregl.getVersion()}`);
 
 const DEFAULT_CENTER = [106.70098, 10.77653];
+const ADDRESS_SEARCH_DEBOUNCE_MS = 300;
 
 const rasterStyle = {
   version: 8,
@@ -83,6 +84,9 @@ export default function RiderTripMap({ navigate }) {
   const pickupMarkerRef = useRef(null);
   const destinationMarkerRef = useRef(null);
   const pickupSearchRequestRef = useRef(0);
+  const destinationSearchRequestRef = useRef(0);
+  const pickupSearchTimerRef = useRef(null);
+  const destinationSearchTimerRef = useRef(null);
   const [pickup, setPickup] = useState(null);
   const [destination, setDestination] = useState(null);
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -114,11 +118,19 @@ export default function RiderTripMap({ navigate }) {
     mapRef.current = map;
     map.once("load", () => setMapLoaded(true));
     map.on("click", async (event) => {
+      destinationSearchRequestRef.current += 1;
+      window.clearTimeout(destinationSearchTimerRef.current);
+      setSearchResults([]);
       const point = [event.lngLat.lng, event.lngLat.lat];
       setDestination({ latitude: event.lngLat.lat, longitude: event.lngLat.lng });
       setDestinationText(await reverseGeocode(point[0], point[1]));
     });
     return () => map.remove();
+  }, []);
+
+  useEffect(() => () => {
+    window.clearTimeout(pickupSearchTimerRef.current);
+    window.clearTimeout(destinationSearchTimerRef.current);
   }, []);
 
   useEffect(() => {
@@ -214,6 +226,7 @@ export default function RiderTripMap({ navigate }) {
 
   async function locateSelf() {
     pickupSearchRequestRef.current += 1;
+    window.clearTimeout(pickupSearchTimerRef.current);
     setError("");
     setPickupSearchResults([]);
     if (!navigator.geolocation) {
@@ -239,8 +252,9 @@ export default function RiderTripMap({ navigate }) {
     }, { enableHighAccuracy: true, timeout: 10000 });
   }
 
-  async function searchPickup(value) {
+  function searchPickup(value) {
     const requestId = ++pickupSearchRequestRef.current;
+    window.clearTimeout(pickupSearchTimerRef.current);
     setPickupText(value);
     setPickup(null);
     setPickupSearchResults([]);
@@ -250,37 +264,43 @@ export default function RiderTripMap({ navigate }) {
       return;
     }
 
-    try {
-      const results = await searchAddresses(value.trim());
-      if (requestId === pickupSearchRequestRef.current) setPickupSearchResults(results);
-    } catch {
-      if (requestId === pickupSearchRequestRef.current) {
-        setPickupSearchResults([]);
-        setError("Không kết nối được dịch vụ tìm địa chỉ. Hãy thử dùng vị trí hiện tại.");
+    pickupSearchTimerRef.current = window.setTimeout(async () => {
+      try {
+        const results = await searchAddresses(value.trim());
+        if (requestId === pickupSearchRequestRef.current) setPickupSearchResults(results);
+      } catch {
+        if (requestId === pickupSearchRequestRef.current) {
+          setPickupSearchResults([]);
+          setError("Không kết nối được dịch vụ tìm địa chỉ. Hãy thử dùng vị trí hiện tại.");
+        }
       }
+    }, ADDRESS_SEARCH_DEBOUNCE_MS);
+  }
+
+  function searchDestination(value) {
+    const requestId = ++destinationSearchRequestRef.current;
+    window.clearTimeout(destinationSearchTimerRef.current);
+    setDestinationText(value);
+    setDestination(null);
+    setError("");
+
+    if (value.trim().length < 3) {
+      setSearchResults([]);
+      return;
     }
-  }
 
-  async function searchDestination(value) {
-  setDestinationText(value);
-  setDestination(null);
-  setError("");
-
-  if (value.trim().length < 3) {
-    setSearchResults([]);
-    return;
+    destinationSearchTimerRef.current = window.setTimeout(async () => {
+      try {
+        const results = await searchAddresses(value.trim());
+        if (requestId === destinationSearchRequestRef.current) setSearchResults(results);
+      } catch {
+        if (requestId === destinationSearchRequestRef.current) {
+          setSearchResults([]);
+          setError("Không kết nối được dịch vụ tìm địa chỉ. Hãy nhấp bản đồ để chọn điểm đến.");
+        }
+      }
+    }, ADDRESS_SEARCH_DEBOUNCE_MS);
   }
-
-  try {
-    const results = await searchAddresses(value.trim());
-    setSearchResults(results);
-  } catch {
-    setSearchResults([]);
-    setError(
-      "Không kết nối được dịch vụ tìm địa chỉ. Hãy nhấp bản đồ để chọn điểm đến."
-    );
-  }
-}
 
   async function createTrip() {
     if (!pickup || !destination) {
@@ -403,6 +423,7 @@ export default function RiderTripMap({ navigate }) {
                   {pickupSearchResults.map((result) => (
                     <button className="flex min-h-[35px] w-full items-center gap-2 rounded-[5px] border-0 bg-white px-[7px] text-left text-[9px] text-[#526077] hover:bg-[#f2f4ff] hover:text-[#405ed8]" key={result.place_id} type="button" onClick={() => {
                       pickupSearchRequestRef.current += 1;
+                      window.clearTimeout(pickupSearchTimerRef.current);
                       const point = { latitude: Number(result.lat), longitude: Number(result.lon) };
                       setPickup(point);
                       setPickupText(result.display_name);
@@ -426,6 +447,8 @@ export default function RiderTripMap({ navigate }) {
                 <div className="absolute inset-x-0 bottom-[calc(100%+4px)] z-[8] max-h-[190px] overflow-y-auto rounded-[9px] border border-[#e7eaf0] bg-white p-[5px] shadow-[0_8px_24px_#1a2c4b20]">
                   {searchResults.map((result) => (
                     <button className="flex min-h-[35px] w-full items-center gap-2 rounded-[5px] border-0 bg-white px-[7px] text-left text-[9px] text-[#526077] hover:bg-[#f2f4ff] hover:text-[#405ed8]" key={result.place_id} type="button" onClick={() => {
+                      destinationSearchRequestRef.current += 1;
+                      window.clearTimeout(destinationSearchTimerRef.current);
                       const point = { latitude: Number(result.lat), longitude: Number(result.lon) };
                       setDestination(point);
                       setDestinationText(result.display_name);

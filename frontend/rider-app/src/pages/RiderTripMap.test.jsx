@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import RiderTripMap from "./RiderTripMap";
 
 jest.mock("maplibre-gl", () => {
@@ -40,6 +40,7 @@ describe("RiderTripMap pickup address", () => {
 
   afterEach(() => {
     global.fetch = originalFetch;
+    jest.useRealTimers();
   });
 
   it("lets a rider search for and select a typed pickup address", async () => {
@@ -71,5 +72,33 @@ describe("RiderTripMap pickup address", () => {
 
     expect(screen.getByLabelText("ĐIỂM ĐÓN").value)
       .toBe("Chợ Bến Thành, Quận 1, Hồ Chí Minh");
+  });
+
+  it("debounces pickup and destination lookups while the rider is typing", () => {
+    jest.useFakeTimers();
+    global.fetch = jest.fn(() => new Promise(() => {}));
+
+    render(<RiderTripMap navigate={() => {}} />);
+
+    fireEvent.change(screen.getByLabelText("ĐIỂM ĐÓN"), {
+      target: { value: "Sai" },
+    });
+    fireEvent.change(screen.getByLabelText("ĐIỂM ĐÓN"), {
+      target: { value: "Saigon" },
+    });
+    fireEvent.change(screen.getByLabelText("ĐIỂM ĐẾN"), {
+      target: { value: "Ha" },
+    });
+    fireEvent.change(screen.getByLabelText("ĐIỂM ĐẾN"), {
+      target: { value: "Hanoi" },
+    });
+
+    expect(global.fetch).not.toHaveBeenCalled();
+
+    act(() => {
+      jest.advanceTimersByTime(300);
+    });
+
+    expect(global.fetch).toHaveBeenCalledTimes(2);
   });
 });
