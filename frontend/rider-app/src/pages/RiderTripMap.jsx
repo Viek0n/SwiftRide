@@ -362,35 +362,46 @@ export default function RiderTripMap({ navigate }) {
     }
   }
 
+  const actionCardClass = "absolute bottom-24 left-1/2 z-[12] w-[min(420px,calc(100%-32px))] -translate-x-1/2 rounded-[14px] border border-[#e7eaf0] bg-white p-4 shadow-[0_12px_36px_#1a2c4b26] [&>p]:mt-[6px] [&>p]:mb-3 [&>p]:text-[11px] [&>p]:text-[#69758a] [&>strong]:block [&>strong]:text-[15px] [&>strong]:text-[#17233a]";
+  const primaryButtonClass = "inline-flex min-h-[34px] items-center justify-center gap-[7px] rounded-md border border-[#4263eb] bg-[#4263eb] px-[13px] text-[10px] font-semibold text-white shadow-[0_3px_7px_#4263eb26] transition hover:border-[#3455d1] hover:bg-[#3455d1]";
+  const outlineButtonClass = "inline-flex min-h-[34px] items-center justify-center gap-[7px] rounded-md border border-[#e2e7ef] bg-white px-[13px] text-[10px] font-semibold text-[#5f6b7e] transition hover:border-[#bbc7fa] hover:bg-[#fafbff] hover:text-[#405ed8]";
+
   return (
-    <section className="rider-map-fullscreen rider-trip-map">
-      <div ref={containerRef} className="full-map maplibre-container" />
-      <button className="map-location-button" aria-label="Vị trí của tôi" onClick={locateSelf}>◎</button>
+    <section className="relative min-h-[calc(100dvh-124px)] flex-1 overflow-hidden bg-[#e8ecdf]">
+      <div ref={containerRef} className="relative h-full min-h-[310px] w-full flex-1 overflow-hidden rounded-[7px] bg-[#eef1e8] [&_canvas]:outline-none" />
+      <button
+        className="absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-md border border-[#e2e5e9] bg-white text-lg text-[#5c6879] shadow-sm transition hover:border-[#b9c6f7] hover:text-[#405ed8]"
+        aria-label="Vị trí của tôi"
+        onClick={locateSelf}
+      >
+        ◎
+      </button>
       {phase === "form" && (
-        <div className="map-start-panel rider-location-panel">
-          <div className="ride-location-fields">
-            <div className="destination-picker pickup-picker">
-              <label className="ride-location-field" htmlFor="pickup-address">
-                <span className="ride-location-marker pickup-marker" />
-                <span className="ride-location-copy"><small>ĐIỂM ĐÓN</small>
-                  <input id="pickup-address" value={pickupText} placeholder="Nhập địa chỉ đón" disabled={isLocating} onChange={(event) => searchPickup(event.target.value)} />
+        <div className="absolute inset-x-3 bottom-[13px] z-[5] grid grid-cols-[minmax(0,1fr)_auto] items-end gap-[9px] rounded-[13px] border border-[#e7eaf0] bg-[#fffffff2] p-3 shadow-[0_5px_22px_#24364e1b] max-[430px]:grid-cols-[minmax(0,1fr)] max-[430px]:items-stretch">
+          <div className="flex min-w-0 flex-1 flex-col gap-1 rounded-[9px] border border-[#e8ebf0] bg-white px-[10px] py-1">
+            <div className="relative">
+              <label className="flex min-h-[43px] min-w-0 items-center gap-[9px]" htmlFor="pickup-address">
+                <span className="h-2 w-2 shrink-0 rounded-full border-2 border-[#4d69e9]" />
+                <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+                  <small className="text-[7px] font-bold tracking-[0.55px] text-[#9ba5b3]">ĐIỂM ĐÓN</small>
+                  <input className="w-full min-w-0 border-0 bg-transparent py-px text-[9px] text-[#455269] outline-none placeholder:text-[#9ba5b3]" id="pickup-address" value={pickupText} placeholder="Nhập địa chỉ đón" disabled={isLocating} onChange={(event) => searchPickup(event.target.value)} />
                 </span>
               </label>
               <button
                 type="button"
-                className="pickup-location-button pickup-current-location"
+                className="flex min-h-7 w-full items-center gap-[5px] border-0 bg-transparent pl-[17px] text-left text-[9px] font-semibold text-[#4263eb] hover:text-[#3559dc] focus-visible:rounded-[5px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4263eb] focus-visible:outline-offset-2 disabled:cursor-progress disabled:opacity-70"
                 onClick={locateSelf}
                 disabled={isLocating}
                 aria-label="Dùng vị trí hiện tại làm điểm đón"
                 aria-busy={isLocating}
               >
-                <span className="locate-icon" aria-hidden="true">◎</span>
+                <span className="text-[17px] leading-none text-[#4263eb]" aria-hidden="true">◎</span>
                 {isLocating ? "Đang xác định vị trí..." : "Dùng vị trí hiện tại"}
               </button>
               {pickupSearchResults.length > 0 && (
-                <div className="destination-options">
+                <div className="absolute inset-x-0 bottom-[calc(100%+4px)] z-[8] max-h-[190px] overflow-y-auto rounded-[9px] border border-[#e7eaf0] bg-white p-[5px] shadow-[0_8px_24px_#1a2c4b20]">
                   {pickupSearchResults.map((result) => (
-                    <button key={result.place_id} type="button" onClick={() => {
+                    <button className="flex min-h-[35px] w-full items-center gap-2 rounded-[5px] border-0 bg-white px-[7px] text-left text-[9px] text-[#526077] hover:bg-[#f2f4ff] hover:text-[#405ed8]" key={result.place_id} type="button" onClick={() => {
                       pickupSearchRequestRef.current += 1;
                       const point = { latitude: Number(result.lat), longitude: Number(result.lon) };
                       setPickup(point);
@@ -402,18 +413,19 @@ export default function RiderTripMap({ navigate }) {
                 </div>
               )}
             </div>
-            <div className="ride-location-divider" />
-            <div className="destination-picker">
-              <label className="ride-location-field" htmlFor="destination-address">
-                <span className="ride-location-marker destination-marker" />
-                <span className="ride-location-copy"><small>ĐIỂM ĐẾN</small>
-                  <input id="destination-address" value={destinationText} placeholder="Nhập địa chỉ hoặc nhấp bản đồ" onChange={(event) => searchDestination(event.target.value)} />
+            <div className="h-px ml-[17px] bg-[#eef0f4]" />
+            <div className="relative">
+              <label className="flex min-h-[43px] min-w-0 items-center gap-[9px]" htmlFor="destination-address">
+                <span className="h-2 w-2 shrink-0 rounded-full border-2 border-[#ef846f] bg-[#ef846f]" />
+                <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+                  <small className="text-[7px] font-bold tracking-[0.55px] text-[#9ba5b3]">ĐIỂM ĐẾN</small>
+                  <input className="w-full min-w-0 border-0 bg-transparent py-px text-[9px] text-[#455269] outline-none placeholder:text-[#9ba5b3]" id="destination-address" value={destinationText} placeholder="Nhập địa chỉ hoặc nhấp bản đồ" onChange={(event) => searchDestination(event.target.value)} />
                 </span>
               </label>
               {searchResults.length > 0 && (
-                <div className="destination-options">
+                <div className="absolute inset-x-0 bottom-[calc(100%+4px)] z-[8] max-h-[190px] overflow-y-auto rounded-[9px] border border-[#e7eaf0] bg-white p-[5px] shadow-[0_8px_24px_#1a2c4b20]">
                   {searchResults.map((result) => (
-                    <button key={result.place_id} type="button" onClick={() => {
+                    <button className="flex min-h-[35px] w-full items-center gap-2 rounded-[5px] border-0 bg-white px-[7px] text-left text-[9px] text-[#526077] hover:bg-[#f2f4ff] hover:text-[#405ed8]" key={result.place_id} type="button" onClick={() => {
                       const point = { latitude: Number(result.lat), longitude: Number(result.lon) };
                       setDestination(point);
                       setDestinationText(result.display_name);
@@ -425,39 +437,39 @@ export default function RiderTripMap({ navigate }) {
               )}
             </div>
           </div>
-          {error && <p className="map-error" role="alert">{error}</p>}
-          <button className="map-start-button rider-book-button" disabled={!pickup || !destination || isCreatingTrip} onClick={createTrip}>
+          {error && <p className="mt-[6px] text-[10px] text-[#b42318]" role="alert">{error}</p>}
+          <button className="min-w-[105px] min-h-[42px] rounded-lg bg-[#20a96d] px-[13px] text-[10px] font-extrabold tracking-[0.45px] text-white shadow-[0_4px_11px_#20a96d40] transition hover:bg-[#188c58] disabled:cursor-not-allowed disabled:bg-[#e4e8ef] disabled:text-[#a2aab6] disabled:shadow-none max-[430px]:w-full" disabled={!pickup || !destination || isCreatingTrip} onClick={createTrip}>
             {isCreatingTrip ? "ĐANG TẢI CHUYẾN..." : "HIỂN THỊ CHUYẾN"}
           </button>
         </div>
       )}
       {phase === "confirm" && (
-        <div className="map-action-card">
+        <div className={actionCardClass}>
           <strong>Xác nhận chuyến đi</strong>
           <p>{pickupText} → {destinationText}</p>
-          <div className="trip-quote-details">
-            <div><span>Khoảng cách</span><strong>{formatTripDistance(trip?.distance)}</strong></div>
-            <div><span>Giá chuyến</span><strong>{formatTripFare(trip?.price)}</strong></div>
+          <div className="grid grid-cols-2 gap-[10px] py-[10px] pb-3">
+            <div className="flex flex-col gap-1 rounded-lg bg-[#f5f7fb] p-[9px]"><span className="text-[9px] text-[#7d899b]">Khoảng cách</span><strong className="text-[13px] text-[#253652]">{formatTripDistance(trip?.distance)}</strong></div>
+            <div className="flex flex-col gap-1 rounded-lg bg-[#f5f7fb] p-[9px]"><span className="text-[9px] text-[#7d899b]">Giá chuyến</span><strong className="text-[13px] text-[#253652]">{formatTripFare(trip?.price)}</strong></div>
           </div>
-          {error && <p className="map-error" role="alert">{error}</p>}
-          <div className="button-row">
-            <button className="button button-outline" onClick={rejectRequestedTrip} disabled={isRejectingTrip || isConfirmingTrip}>
+          {error && <p className="mt-[6px] mb-3 text-[11px] text-[#69758a]" role="alert">{error}</p>}
+          <div className="grid grid-cols-2 gap-2 border-t border-[#eef0f4] pt-[13px]">
+            <button className={outlineButtonClass} onClick={rejectRequestedTrip} disabled={isRejectingTrip || isConfirmingTrip}>
               {isRejectingTrip ? "Đang từ chối..." : "Từ chối"}
             </button>
-            <button className="button button-primary" onClick={confirmTrip} disabled={isRejectingTrip || isConfirmingTrip}>
+            <button className={primaryButtonClass} onClick={confirmTrip} disabled={isRejectingTrip || isConfirmingTrip}>
               {isConfirmingTrip ? "Đang xác nhận..." : "Xác nhận"}
             </button>
           </div>
         </div>
       )}
       {(phase === "waiting" || phase === "assigned" || phase === "inprogress" || phase === "payment" || phase === "failed" || phase === "paid") && (
-        <div className="map-action-card">
-          {phase === "waiting" && <><strong>Đang tìm tài xế</strong><p>Chuyến {trip?.id} đang được ghép...</p><button className="button button-outline" onClick={cancelTrip}>Hủy chuyến</button></>}
-          {phase === "failed" && <><strong>Không tìm được tài xế</strong><p>Chuyến đi thất bại hoặc hết hạn.</p><button className="button button-primary" onClick={() => { setTrip(null); setPhase("form"); }}>Quay lại bản đồ</button></>}
+        <div className={actionCardClass}>
+          {phase === "waiting" && <><strong>Đang tìm tài xế</strong><p>Chuyến {trip?.id} đang được ghép...</p><button className={outlineButtonClass} onClick={cancelTrip}>Hủy chuyến</button></>}
+          {phase === "failed" && <><strong>Không tìm được tài xế</strong><p>Chuyến đi thất bại hoặc hết hạn.</p><button className={primaryButtonClass} onClick={() => { setTrip(null); setPhase("form"); }}>Quay lại bản đồ</button></>}
           {phase === "assigned" && <><strong>Tài xế đang đến đón</strong><p>Chuyến {trip?.id} · Trạng thái {trip?.status}</p></>}
           {phase === "inprogress" && <><strong>Chuyến đi đang diễn ra</strong><p>Đang di chuyển đến điểm đến.</p></>}
-          {phase === "payment" && <><strong>{bill ? "Chuyến đi đã hoàn thành" : "Đang chuẩn bị hóa đơn"}</strong><p>{bill ? "Thanh toán để hoàn tất chuyến." : "Hệ thống thanh toán đang tạo hóa đơn..."}</p><button className="button button-primary" disabled={!bill} onClick={openPayment}>{paymentUrl ? "Mở lại thanh toán" : "Thanh toán"}</button></>}
-          {phase === "paid" && <><strong>Thanh toán thành công</strong><p>Cảm ơn bạn đã sử dụng SwiftRide.</p><button className="button button-primary" onClick={() => { setTrip(null); setBill(null); setPaymentUrl(""); setPhase("form"); }}>Đặt chuyến mới</button></>}
+          {phase === "payment" && <><strong>{bill ? "Chuyến đi đã hoàn thành" : "Đang chuẩn bị hóa đơn"}</strong><p>{bill ? "Thanh toán để hoàn tất chuyến." : "Hệ thống thanh toán đang tạo hóa đơn..."}</p><button className={`${primaryButtonClass} disabled:cursor-not-allowed disabled:opacity-60`} disabled={!bill} onClick={openPayment}>{paymentUrl ? "Mở lại thanh toán" : "Thanh toán"}</button></>}
+          {phase === "paid" && <><strong>Thanh toán thành công</strong><p>Cảm ơn bạn đã sử dụng SwiftRide.</p><button className={primaryButtonClass} onClick={() => { setTrip(null); setBill(null); setPaymentUrl(""); setPhase("form"); }}>Đặt chuyến mới</button></>}
         </div>
       )}
     </section>

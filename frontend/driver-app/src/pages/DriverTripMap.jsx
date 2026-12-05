@@ -245,51 +245,51 @@ export default function DriverTripMap() {
   }
 
   return (
-    <section className="driver-map-fullscreen">
-      <div ref={containerRef} className="full-map maplibre-container" />
-      <button className="map-location-button" aria-label="Vị trí của tôi" onClick={() => {
+    <section className="driver-map-fullscreen [position:relative] [flex:1] [min-height:calc(100dvh_-_124px)] [overflow:hidden] [background:#e8ecdf] ">
+      <div ref={containerRef} className="full-map [min-height:310px] [flex:1] [position:relative] [overflow:hidden] [border-radius:7px] [background:#eef1e8] [&_.map-road]:[height:11px] [&_.map-road]:[background:#fafbf7] [&_.map-road]:[box-shadow:0_0_0_1px_#e0e5d8] [&_.map-route]:[width:41%] [&_.map-route]:[height:37%] [&_.map-route]:[left:24%] [&_.map-route]:[top:30%] [&_.map-route]:[border-width:3px] [&_.map-route]:[transform:rotate(-16deg)] [&_.map-pin-a]:[left:21%] [&_.map-pin-a]:[top:62%] [&_.map-pin-a]:[width:21px] [&_.map-pin-a]:[height:21px] [&_.map-pin-b]:[left:64%] [&_.map-pin-b]:[top:28%] [&_.map-pin-b]:[width:21px] [&_.map-pin-b]:[height:21px] [&_.map-car]:[left:46%] [&_.map-car]:[top:43%] max-[930px]:[min-height:390px] max-[650px]:[min-height:350px] maplibre-container [width:100%] [height:100%] [&_canvas]:[outline:none] " />
+      <button className="absolute right-[13px] top-[13px] z-[3] h-9 w-9 rounded-[9px] border border-[#e7eaf0] bg-white text-[17px] text-[#4b64d8] shadow-[0_3px_12px_#24364e15] transition hover:border-[#b9c6f7] hover:text-[#405ed8]" aria-label="Vị trí của tôi" onClick={() => {
         navigator.geolocation?.getCurrentPosition(({ coords }) => updateLocation({ latitude: coords.latitude, longitude: coords.longitude }));
       }}>◎</button>
-      {error && <div className="map-error map-error-floating" role="alert">{error}</div>}
+      {error && <div className="map-error [color:#b42318] [font-size:10px] map-error-floating [position:absolute] [z-index:20] [top:12px] [left:12px] [max-width:calc(100%_-_24px)] [margin:0] [padding:8px_10px] [border-radius:8px] [background:#fff1f0] " role="alert">{error}</div>}
       {phase === "idle" && (
-        <div className="map-start-panel">
+        <div className="map-start-panel [position:absolute] [z-index:5] [right:12px] [bottom:13px] [left:12px] [display:flex] [align-items:center] [gap:12px] [padding:12px] [border:1px_solid_#e7eaf0] [border-radius:13px] [background:#fffffff2] [box-shadow:0_5px_22px_#24364e1b] [&>div]:[min-width:0] [&>div]:[flex:1] [&>div]:[display:flex] [&>div]:[flex-direction:column] [&>div]:[gap:4px] [&_strong]:[color:#344159] [&_strong]:[font-size:11px] [&_small]:[color:#929cad] [&_small]:[font-size:9px] ">
           <div><strong>Sẵn sàng nhận chuyến?</strong><small>Bật để tìm chuyến gần bạn</small></div>
-          <button className="map-start-button" onClick={startMatching}>START</button>
+          <button className="map-start-button [min-width:124px] [min-height:42px] [padding:0_13px] [border:0] [border-radius:8px] [color:#fff] [background:#20a96d] [box-shadow:0_4px_11px_#20a96d40] [font-size:10px] [font-weight:800] [letter-spacing:.45px] [transition:background_.2s,_box-shadow_.2s] [&:hover]:[background:#188c58] [&.is-receiving]:[background:#4667e9] [&.is-receiving]:[box-shadow:0_4px_11px_#4667e940] [&.is-receiving:hover]:[background:#3455d1] " onClick={startMatching}>START</button>
         </div>
       )}
       {phase === "matching" && (
-        <div className="map-start-panel">
+        <div className="map-start-panel [position:absolute] [z-index:5] [right:12px] [bottom:13px] [left:12px] [display:flex] [align-items:center] [gap:12px] [padding:12px] [border:1px_solid_#e7eaf0] [border-radius:13px] [background:#fffffff2] [box-shadow:0_5px_22px_#24364e1b] [&>div]:[min-width:0] [&>div]:[flex:1] [&>div]:[display:flex] [&>div]:[flex-direction:column] [&>div]:[gap:4px] [&_strong]:[color:#344159] [&_strong]:[font-size:11px] [&_small]:[color:#929cad] [&_small]:[font-size:9px] ">
           <div><strong>Đang tìm chuyến</strong><small>Vị trí của bạn đang được cập nhật</small></div>
-          <button className="map-start-button is-receiving" onClick={stopMatching}>DỪNG</button>
+          <button className="map-start-button [min-width:124px] [min-height:42px] [padding:0_13px] [border:0] [border-radius:8px] [color:#fff] [background:#20a96d] [box-shadow:0_4px_11px_#20a96d40] [font-size:10px] [font-weight:800] [letter-spacing:.45px] [transition:background_.2s,_box-shadow_.2s] [&:hover]:[background:#188c58] [&.is-receiving]:[background:#4667e9] [&.is-receiving]:[box-shadow:0_4px_11px_#4667e940] [&.is-receiving:hover]:[background:#3455d1] is-receiving" onClick={stopMatching}>DỪNG</button>
         </div>
       )}
       {phase === "offer" && offer && (
-        <div className="map-action-card offer-card">
-          <div className="offer-head"><strong>Chuyến mới</strong><span>{countdown}s</span></div>
+        <div className="map-action-card [position:absolute] [z-index:12] [left:50%] [bottom:96px] [width:min(420px,_calc(100%_-_32px))] [transform:translateX(-50%)] [padding:16px] [border:1px_solid_#e7eaf0] [border-radius:14px] [background:#fff] [box-shadow:0_12px_36px_#1a2c4b26] [&>strong]:[display:block] [&>strong]:[color:#17233a] [&>strong]:[font-size:15px] [&>p]:[margin:6px_0_12px] [&>p]:[color:#69758a] [&>p]:[font-size:11px] [&_.button-row]:[display:grid] [&_.button-row]:[grid-template-columns:1fr_1fr] [&_.button-row]:[gap:8px] offer-card">
+          <div className="offer-head [display:flex] [align-items:center] [justify-content:space-between] [&_span]:[min-width:42px] [&_span]:[padding:5px_8px] [&_span]:[border-radius:999px] [&_span]:[color:#fff] [&_span]:[background:#ef4444] [&_span]:[text-align:center] [&_span]:[font-size:12px] [&_span]:[font-weight:700] "><strong>Chuyến mới</strong><span>{countdown}s</span></div>
           <p>Chuyến: {offer.tripId}</p>
-          <div className="button-row">
-            <button className="button button-outline" onClick={rejectOffer}>Từ chối</button>
-            <button className="button button-primary" onClick={confirmOffer}>Xác nhận</button>
+          <div className="button-row [display:flex] [gap:9px] [padding-top:13px] [border-top:1px_solid_#eef0f4] ">
+            <button className="button [min-height:34px] [display:inline-flex] [align-items:center] [justify-content:center] [gap:7px] [padding:0_13px] [border:1px_solid_transparent] [border-radius:6px] [font-size:10px] [font-weight:600] [transition:.15s_ease] button-outline [border-color:#e2e7ef] [color:#5f6b7e] [background:#fff] [&:hover]:[border-color:#bbc7fa] [&:hover]:[color:#405ed8] [&:hover]:[background:#fafbff] " onClick={rejectOffer}>Từ chối</button>
+            <button className="button [min-height:34px] [display:inline-flex] [align-items:center] [justify-content:center] [gap:7px] [padding:0_13px] [border:1px_solid_transparent] [border-radius:6px] [font-size:10px] [font-weight:600] [transition:.15s_ease] button-primary [border-color:var(--blue)] [color:#fff] [background:var(--blue)] [box-shadow:0_3px_7px_#4263eb26] [&:hover]:[border-color:var(--blue-dark)] [&:hover]:[background:var(--blue-dark)] " onClick={confirmOffer}>Xác nhận</button>
           </div>
         </div>
       )}
       {(phase === "pickup" || phase === "inprogress") && trip && (
-        <div className="map-action-card trip-card">
+        <div className="map-action-card [position:absolute] [z-index:12] [left:50%] [bottom:96px] [width:min(420px,_calc(100%_-_32px))] [transform:translateX(-50%)] [padding:16px] [border:1px_solid_#e7eaf0] [border-radius:14px] [background:#fff] [box-shadow:0_12px_36px_#1a2c4b26] [&>strong]:[display:block] [&>strong]:[color:#17233a] [&>strong]:[font-size:15px] [&>p]:[margin:6px_0_12px] [&>p]:[color:#69758a] [&>p]:[font-size:11px] [&_.button-row]:[display:grid] [&_.button-row]:[grid-template-columns:1fr_1fr] [&_.button-row]:[gap:8px] trip-card">
           <strong>{phase === "pickup" ? "Đang đến điểm đón" : "Chuyến đang thực hiện"}</strong>
           <p>Chuyến {trip.id}</p>
-          <div className="trip-summary-line"><span>{formatDistance(trip.distance)}</span><strong>{formatPrice(trip.price)}</strong></div>
+          <div className="trip-summary-line [display:flex] [align-items:center] [justify-content:space-between] [margin:8px_0_12px] "><span>{formatDistance(trip.distance)}</span><strong>{formatPrice(trip.price)}</strong></div>
           {phase === "pickup" ? (
-            <button className="button button-primary button-full" onClick={pickedUp}>ĐÃ ĐÓN KHÁCH</button>
+            <button className="button [min-height:34px] [display:inline-flex] [align-items:center] [justify-content:center] [gap:7px] [padding:0_13px] [border:1px_solid_transparent] [border-radius:6px] [font-size:10px] [font-weight:600] [transition:.15s_ease] button-primary [border-color:var(--blue)] [color:#fff] [background:var(--blue)] [box-shadow:0_3px_7px_#4263eb26] [&:hover]:[border-color:var(--blue-dark)] [&:hover]:[background:var(--blue-dark)] button-full [width:100%] [&_span]:[margin-left:auto] " onClick={pickedUp}>ĐÃ ĐÓN KHÁCH</button>
           ) : (
-            <button className="button button-primary button-full" onClick={completeTrip}>HOÀN THÀNH</button>
+            <button className="button [min-height:34px] [display:inline-flex] [align-items:center] [justify-content:center] [gap:7px] [padding:0_13px] [border:1px_solid_transparent] [border-radius:6px] [font-size:10px] [font-weight:600] [transition:.15s_ease] button-primary [border-color:var(--blue)] [color:#fff] [background:var(--blue)] [box-shadow:0_3px_7px_#4263eb26] [&:hover]:[border-color:var(--blue-dark)] [&:hover]:[background:var(--blue-dark)] button-full [width:100%] [&_span]:[margin-left:auto] " onClick={completeTrip}>HOÀN THÀNH</button>
           )}
         </div>
       )}
       {phase === "payment" && trip && (
-        <div className="map-action-card">
+        <div className="map-action-card [position:absolute] [z-index:12] [left:50%] [bottom:96px] [width:min(420px,_calc(100%_-_32px))] [transform:translateX(-50%)] [padding:16px] [border:1px_solid_#e7eaf0] [border-radius:14px] [background:#fff] [box-shadow:0_12px_36px_#1a2c4b26] [&>strong]:[display:block] [&>strong]:[color:#17233a] [&>strong]:[font-size:15px] [&>p]:[margin:6px_0_12px] [&>p]:[color:#69758a] [&>p]:[font-size:11px] [&_.button-row]:[display:grid] [&_.button-row]:[grid-template-columns:1fr_1fr] [&_.button-row]:[gap:8px] ">
           <strong>Chờ thanh toán</strong>
           <p>Chuyến {trip.id} đang chờ hành khách thanh toán.</p>
-          <button className="button button-outline button-full" onClick={() => setPhase("idle")}>Quay lại trang chủ</button>
+          <button className="button [min-height:34px] [display:inline-flex] [align-items:center] [justify-content:center] [gap:7px] [padding:0_13px] [border:1px_solid_transparent] [border-radius:6px] [font-size:10px] [font-weight:600] [transition:.15s_ease] button-outline [border-color:#e2e7ef] [color:#5f6b7e] [background:#fff] [&:hover]:[border-color:#bbc7fa] [&:hover]:[color:#405ed8] [&:hover]:[background:#fafbff] button-full [width:100%] [&_span]:[margin-left:auto] " onClick={() => setPhase("idle")}>Quay lại trang chủ</button>
         </div>
       )}
     </section>
