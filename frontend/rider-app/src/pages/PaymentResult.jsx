@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-
-const API = (process.env.REACT_APP_API_GATEWAY_URL || "http://localhost:8080").replace(/\/+$/, "");
-const SESSION_KEY = "swiftride.rider.session";
+import { getPaymentStatus } from "../api/client";
 const POLL_INTERVAL_MS = 2000;
 const TERMINAL_STATUSES = new Set(["SUCCEEDED", "FAILED", "REQUIRES_REVIEW"]);
 
@@ -22,25 +20,7 @@ export default function PaymentResult({ navigate }) {
 
     const checkPayment = async () => {
       try {
-        const session = JSON.parse(window.sessionStorage.getItem(SESSION_KEY) || "{}");
-        const response = await fetch(`${API}/payments/${encodeURIComponent(tripId)}`, {
-          headers: {
-            "ngrok-skip-browser-warning": "true",
-            ...(session.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {}),
-          },
-        });
-        const text = await response.text();
-        let body = {};
-        if (text) {
-          try {
-            body = JSON.parse(text);
-          } catch {
-            body = { message: text };
-          }
-        }
-        if (!response.ok) {
-          throw new Error(body.message || body.error || `Yêu cầu thất bại (${response.status})`);
-        }
+        const body = await getPaymentStatus(tripId);
 
         if (cancelled) return;
         setPayment(body);

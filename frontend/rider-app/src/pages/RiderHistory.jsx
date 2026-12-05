@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-
-const API = (process.env.REACT_APP_API_GATEWAY_URL || "http://localhost:8080").replace(/\/+$/, "");
-const SESSION_KEY = "swiftride.rider.session";
+import { getRiderTrips } from "../api/client";
 
 export default function RiderHistory() {
   const [trips, setTrips] = useState([]);
@@ -12,15 +10,7 @@ export default function RiderHistory() {
     let active = true;
     async function load() {
       try {
-        const session = JSON.parse(window.sessionStorage.getItem(SESSION_KEY) || "{}");
-        const response = await fetch(`${API}/trips`, {
-          headers: {
-            "ngrok-skip-browser-warning": "true",
-            ...(session.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {}),
-          },
-        });
-        if (!response.ok) throw new Error(`Không thể tải lịch sử (${response.status})`);
-        const data = await response.json();
+        const data = await getRiderTrips();
         if (active) setTrips(Array.isArray(data) ? data : []);
       } catch (requestError) {
         if (active) setError(requestError.message);

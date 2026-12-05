@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
+import { getDriverHistory } from "../api/client";
 
-const API = (process.env.REACT_APP_API_GATEWAY_URL || "http://localhost:8080").replace(/\/+$/, "");
-const SESSION_KEY = "swiftride.driver.session";
 const STATUS_LABELS = {
   COMPLETE: "Hoàn thành",
   PAID: "Đã thanh toán",
@@ -44,25 +43,7 @@ export default function DriverTripHistory() {
 
     async function loadTrips() {
       try {
-        const session = JSON.parse(window.sessionStorage.getItem(SESSION_KEY) || "{}");
-        const response = await fetch(`${API}/trips/me/history`, {
-          headers: {
-            "ngrok-skip-browser-warning": "true",
-            ...(session.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {}),
-          },
-        });
-        const text = await response.text();
-        let body = [];
-        if (text) {
-          try {
-            body = JSON.parse(text);
-          } catch {
-            body = { message: text };
-          }
-        }
-        if (!response.ok) {
-          throw new Error(body.message || body.error || `Yêu cầu thất bại (${response.status})`);
-        }
+        const body = await getDriverHistory();
         if (active) setTrips(Array.isArray(body) ? body : []);
       } catch (requestError) {
         if (active) setError(requestError.message);

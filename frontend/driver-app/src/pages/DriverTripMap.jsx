@@ -1,11 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import {
+  acceptTripOffer,
+  completeTrip as completeTripRequest,
+  getDriverId,
+  getTrip,
+  getWaitingOffers,
+  markTripPickedUp,
+  rejectTripOffer,
+  startDriverMatching,
+  stopDriverMatching,
+  updateDriverPosition,
+  waitForTrip,
+} from "../api/client";
 
 maplibregl.setWorkerUrl(`${process.env.PUBLIC_URL || ""}/maplibre-gl-worker.mjs?v=${maplibregl.getVersion()}`);
 
-const API = (process.env.REACT_APP_API_GATEWAY_URL || "http://localhost:8080").replace(/\/+$/, "");
-const SESSION_KEY = "swiftride.driver.session";
 const DEFAULT_CENTER = [106.70098, 10.77653];
 
 const rasterStyle = {
@@ -20,37 +31,6 @@ const rasterStyle = {
   },
   layers: [{ id: "osm", type: "raster", source: "osm" }],
 };
-
-function getSession() {
-  try { return JSON.parse(window.sessionStorage.getItem(SESSION_KEY) || "{}"); }
-  catch { return {}; }
-}
-
-function getDriverId() {
-  const session = getSession();
-  return session.driver?.id || session.driver?.userId || session.user?.id;
-}
-
-async function api(path, options = {}) {
-  const session = getSession();
-  const response = await fetch(`${API}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      "ngrok-skip-browser-warning": "true",
-      ...(session.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {}),
-      ...(options.headers || {}),
-    },
-  });
-  if (response.status === 204) return null;
-  const text = await response.text();
-  let body = {};
-  if (text) {
-    try { body = JSON.parse(text); } catch { body = { message: text }; }
-  }
-  if (!response.ok) throw new Error(body.message || body.error || `Yêu cầu thất bại (${response.status})`);
-  return body;
-}
 
 function formatDistance(meters) {
   if (!Number.isFinite(Number(meters))) return "";
@@ -122,7 +102,7 @@ export default function DriverTripMap() {
       if (!driverId || cancelled) return;
       try {
         if (phase === "matching") {
-          const offers = await api("/trips/me/offers/wait");
+          const offers = await getWaitingOffers();
           if (Array.isArray(offers) && offers.length) {
             setOffer(offers[0]);
             setPhase("offer");
@@ -130,7 +110,7 @@ export default function DriverTripMap() {
         }
         if (phase === "matched" || phase === "pickup" || phase === "inprogress" || phase === "payment") {
           if (!trip?.id) return;
-          const current = await api(`/trips/${trip.id}/wait?sinceStatus=${encodeURIComponent(trip.status || "")}`);
+          const current = await waitForTrip(trip.id, trip.status);
           if (!current) {
             if (!cancelled) window.setTimeout(poll, 100);
             return;
@@ -170,13 +150,8 @@ export default function DriverTripMap() {
       const position = { latitude: coords.latitude, longitude: coords.longitude };
       updateLocation(position);
       try {
-        await api("/active-drivers/me", {
-          method: "PUT",
-          body: JSON.stringify(position),
-        });
-        await api("/active-drivers/me/matching", {
-          method: "PUT",
-        });
+        await updateDriverPosition(position);
+        await startDriverMatching();
         setPhase("matching");
       } catch (requestError) {
         setError(requestError.message);
@@ -196,7 +171,7 @@ export default function DriverTripMap() {
     }
 
     try {
-      await api("/active-drivers/me/matching/stop", { method: "PUT" });
+      await stopDriverMatching();
       setPhase("idle");
     } catch (requestError) {
       setError(requestError.message);
@@ -212,10 +187,7 @@ export default function DriverTripMap() {
       const driverId = getDriverId();
       if (driverId) {
         try {
-          await api("/active-drivers/me", {
-            method: "PUT",
-            body: JSON.stringify(position),
-          });
+          await updateDriverPosition(position);
         } catch (requestError) {
           setError(requestError.message);
         }
@@ -227,7 +199,7 @@ export default function DriverTripMap() {
   async function rejectOffer() {
     if (!offer) return;
     try {
-      await api(`/trips/${offer.tripId}/driver-reject`, { method: "POST" });
+      await rejectTripOffer(offer.tripId);
     } catch (requestError) {
       setError(requestError.message);
     }
@@ -239,8 +211,8 @@ export default function DriverTripMap() {
     if (!offer) return;
     setError("");
     try {
-      await api(`/trips/${offer.tripId}/driver-accept`, { method: "POST" });
-      const current = await api(`/trips/${offer.tripId}`);
+      await acceptTripOffer(offer.tripId);
+      const current = await getTrip(offer.tripId);
       setTrip(current);
       setOffer(null);
       setPhase("pickup");
@@ -253,7 +225,7 @@ export default function DriverTripMap() {
     if (!trip?.id) return;
     const driverId = getDriverId();
     try {
-      const current = await api(`/trips/${trip.id}/pickedup`, { method: "POST", body: JSON.stringify({ driverId }) });
+      const current = await markTripPickedUp(trip.id, driverId);
       setTrip(current);
       setPhase("inprogress");
     } catch (requestError) {
@@ -264,7 +236,7 @@ export default function DriverTripMap() {
   async function completeTrip() {
     if (!trip?.id) return;
     try {
-      const current = await api(`/trips/${trip.id}/complete`, { method: "PATCH" });
+      const current = await completeTripRequest(trip.id);
       setTrip(current);
       setPhase("payment");
     } catch (requestError) {

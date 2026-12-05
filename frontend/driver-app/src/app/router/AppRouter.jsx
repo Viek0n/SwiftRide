@@ -9,6 +9,7 @@ import DriverTripHistory from "../../pages/DriverTripHistory";
 import DriverAccount from "../../pages/DriverAccount";
 import DriverVehicle from "../../pages/DriverVehicle";
 import AuthPage from "../../pages/auth/AuthPage";
+import { Earnings } from "../../pages/DriverPageContent";
 
 const SESSION_KEY = "swiftride.driver.session";
 
@@ -22,6 +23,7 @@ const pages = [
   { match: (path) => path === "/driver/history", title: "Lịch sử chuyến", subtitle: "Theo dõi các chuyến đi đã hoàn thành.", component: DriverTripHistory },
   { match: (path) => path === "/driver/profile", title: "Hồ sơ cá nhân", subtitle: "Quản lý thông tin tài khoản của bạn.", component: DriverAccount },
   { match: (path) => path === "/driver/vehicle", title: "Quản lý phương tiện", subtitle: "Thông tin xe đã đăng ký với SwiftRide.", component: DriverVehicle },
+  { match: (path) => path === "/driver/earnings", title: "Thu nhập", subtitle: "Theo dõi thu nhập và các khoản thanh toán.", component: Earnings },
 ];
 
 function getPath() {
@@ -36,7 +38,7 @@ export default function AppRouter() {
   const Page = page.component;
   const orderId = path.match(/^\/driver\/orders\/([^/]+)$/)?.[1];
   const isMapPage = path === "/driver/map";
-  const isFinancePage = path === "/driver/history";
+  const isFinancePage = path === "/driver/history" || path === "/driver/earnings";
   const authMode = path.match(/^\/driver\/(login|register)$/)?.[1];
   const isAuthenticated = Boolean(window.sessionStorage.getItem(SESSION_KEY));
 

@@ -1,32 +1,7 @@
 import { useState } from "react";
 import "./auth.css";
-
-const API_GATEWAY_BASE_URL = (process.env.REACT_APP_API_GATEWAY_URL || "http://localhost:8080").replace(/\/+$/, "");
+import { loginDriver, registerDriver, registerRider } from "../../api/client";
 const SESSION_KEY = "swiftride.driver.session";
-
-async function postAuthRequest(path, body) {
-  const response = await fetch(`${API_GATEWAY_BASE_URL}/auth${path}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "ngrok-skip-browser-warning": "true",
-    },
-    body: JSON.stringify(body),
-  });
-  const text = await response.text();
-  let result = {};
-  if (text) {
-    try {
-      result = JSON.parse(text);
-    } catch {
-      result = { message: text };
-    }
-  }
-  if (!response.ok) {
-    throw new Error(result.message || result.detail || result.error || `Yêu cầu thất bại (${response.status})`);
-  }
-  return result;
-}
 
 export default function AuthPage({ mode, navigate, onSuccess }) {
   const [values, setValues] = useState({
@@ -55,7 +30,7 @@ export default function AuthPage({ mode, navigate, onSuccess }) {
           let userId = pendingUserId;
 
           if (!userId) {
-            const user = await postAuthRequest("/register/rider", {
+            const user = await registerRider({
               name: values.name.trim(),
               phone: values.phone.trim(),
               password: values.password,
@@ -65,7 +40,7 @@ export default function AuthPage({ mode, navigate, onSuccess }) {
             setPendingUserId(userId);
           }
 
-          await postAuthRequest("/register/driver", {
+          await registerDriver({
             userId,
             driverLicense: values.driverLicense.trim(),
             licensePlate: values.licensePlate.trim(),
@@ -73,7 +48,7 @@ export default function AuthPage({ mode, navigate, onSuccess }) {
         }
 
         // Login after registration, or directly login in login mode.
-        const result = await postAuthRequest("/login/driver", {
+        const result = await loginDriver({
           phone: values.phone.trim(),
           password: values.password,
         });

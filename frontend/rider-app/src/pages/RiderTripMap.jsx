@@ -1,11 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import {
+  acceptTrip,
+  cancelTrip as cancelTripRequest,
+  createCheckout,
+  createTrip as createTripRequest,
+  getTripRoute,
+  rejectTrip,
+  reverseGeocode,
+  searchAddresses,
+  waitForPayment,
+  waitForTrip,
+} from "../api/client";
 
 maplibregl.setWorkerUrl(`${process.env.PUBLIC_URL || ""}/maplibre-gl-worker.mjs?v=${maplibregl.getVersion()}`);
 
-const API = (process.env.REACT_APP_API_GATEWAY_URL || "http://localhost:8080").replace(/\/+$/, "");
-const SESSION_KEY = "swiftride.rider.session";
 const DEFAULT_CENTER = [106.70098, 10.77653];
 
 const rasterStyle = {
@@ -21,91 +31,6 @@ const rasterStyle = {
   layers: [{ id: "osm", type: "raster", source: "osm" }],
 };
 
-function getSession() {
-  try { return JSON.parse(window.sessionStorage.getItem(SESSION_KEY) || "{}"); }
-  catch { return {}; }
-}
-
-async function api(path, options = {}) {
-  const session = getSession();
-  const response = await fetch(`${API}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      "ngrok-skip-browser-warning": "true",
-      ...(session.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {}),
-      ...(options.headers || {}),
-    },
-  });
-  if (response.status === 204) return null;
-  const text = await response.text();
-  let body = {};
-  if (text) {
-    try { body = JSON.parse(text); } catch { body = { message: text }; }
-  }
-  if (!response.ok) throw new Error(body.message || body.error || `Yêu cầu thất bại (${response.status})`);
-  return body;
-}
-
-function photonAddress(properties = {}) {
-  return [...new Set([
-    properties.name,
-    [properties.housenumber, properties.street]
-      .filter(Boolean).join(" "),
-    properties.district,
-    properties.city,
-    properties.state,
-    properties.country,
-  ].filter(Boolean))].join(", ");
-}
-
-async function geocode(query) {
-  const params = new URLSearchParams({
-    q: query,
-    limit: "5",
-    lat: "10.7769",
-    lon: "106.7009",
-  });
-
-  const response = await fetch(
-    `https://photon.komoot.io/api/?${params}`
-  );
-
-  if (!response.ok) {
-    throw new Error("Không tìm được địa chỉ.");
-  }
-
-  const data = await response.json();
-
-  return (data.features || []).map((feature, index) => ({
-    place_id: `${feature.properties.osm_id}-${index}`,
-    lat: feature.geometry.coordinates[1],
-    lon: feature.geometry.coordinates[0],
-    display_name: photonAddress(feature.properties),
-  }));
-}
-
-async function reverseGeocode(lng, lat) {
-  const fallback = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-
-  try {
-    const params = new URLSearchParams({
-      lat: String(lat),
-      lon: String(lng),
-    });
-
-    const response = await fetch(
-      `https://photon.komoot.io/reverse?${params}`
-    );
-
-    if (!response.ok) return fallback;
-
-    const data = await response.json();
-    return photonAddress(data.features?.[0]?.properties) || fallback;
-  } catch {
-    return fallback;
-  }
-}
 function formatTripDistance(distanceMeters) {
   if (distanceMeters == null) return "Chưa có dữ liệu";
   const distance = Number(distanceMeters);
@@ -215,10 +140,7 @@ export default function RiderTripMap({ navigate }) {
     (async () => {
       let coordinates = straightLine;
       try {
-        const route = await api("/matching/route", {
-          method: "POST",
-          body: JSON.stringify({ origin: pickup, destination }),
-        });
+        const route = await getTripRoute(pickup, destination);
         if (route?.geometry?.coordinates?.length > 1) coordinates = route.geometry.coordinates;
       } catch {}
       if (!cancelled) setRouteCoordinates(coordinates);
@@ -252,7 +174,7 @@ export default function RiderTripMap({ navigate }) {
     let cancelled = false;
     const poll = async () => {
       try {
-        const current = await api(`/trips/${tripId}/wait?sinceStatus=${encodeURIComponent(trip?.status || "")}`);
+        const current = await waitForTrip(tripId, trip?.status);
         if (cancelled || !current) {
           if (!cancelled) window.setTimeout(poll, 100);
           return;
@@ -278,7 +200,7 @@ export default function RiderTripMap({ navigate }) {
     let cancelled = false;
     const waitForBill = async () => {
       try {
-        const currentBill = await api(`/payments/${trip.id}/wait`);
+        const currentBill = await waitForPayment(trip.id);
         if (cancelled) return;
         if (currentBill) setBill(currentBill);
         else window.setTimeout(waitForBill, 100);
@@ -329,7 +251,7 @@ export default function RiderTripMap({ navigate }) {
     }
 
     try {
-      const results = await geocode(value.trim());
+      const results = await searchAddresses(value.trim());
       if (requestId === pickupSearchRequestRef.current) setPickupSearchResults(results);
     } catch {
       if (requestId === pickupSearchRequestRef.current) {
@@ -350,7 +272,7 @@ export default function RiderTripMap({ navigate }) {
   }
 
   try {
-    const results = await geocode(value.trim());
+    const results = await searchAddresses(value.trim());
     setSearchResults(results);
   } catch {
     setSearchResults([]);
@@ -368,10 +290,7 @@ export default function RiderTripMap({ navigate }) {
     setError("");
     setIsCreatingTrip(true);
     try {
-      const requestedTrip = await api("/trips", {
-        method: "POST",
-        body: JSON.stringify({ from: pickup, to: destination }),
-      });
+      const requestedTrip = await createTripRequest(pickup, destination);
       const persistedRoute = requestedTrip.route?.geometry?.coordinates;
       if (Array.isArray(persistedRoute) && persistedRoute.length > 1) {
         setRouteCoordinates(persistedRoute);
@@ -394,7 +313,7 @@ export default function RiderTripMap({ navigate }) {
     setError("");
     setIsConfirmingTrip(true);
     try {
-      const matchingTrip = await api(`/trips/${trip.id}/rider-accept`, { method: "PATCH" });
+      const matchingTrip = await acceptTrip(trip.id);
       setTrip(matchingTrip);
       setPhase("waiting");
     } catch (requestError) {
@@ -409,7 +328,7 @@ export default function RiderTripMap({ navigate }) {
     setError("");
     setIsRejectingTrip(true);
     try {
-      await api(`/trips/${trip.id}/rider-reject`, { method: "POST" });
+      await rejectTrip(trip.id);
       setTrip(null);
       setPhase("form");
     } catch (requestError) {
@@ -423,7 +342,7 @@ export default function RiderTripMap({ navigate }) {
     if (!trip?.id) return;
     setError("");
     try {
-      await api(`/trips/${trip.id}/rider-cancel`, { method: "PATCH" });
+      await cancelTripRequest(trip.id);
       setTrip(null);
       setPhase("form");
     } catch (requestError) {
@@ -434,12 +353,7 @@ export default function RiderTripMap({ navigate }) {
   async function openPayment() {
     if (!bill) return;
     try {
-      const result = await api(`/payments/${trip.id}/checkout`, {
-        method: "POST",
-        headers: {
-          "Idempotency-Key": `${trip.id}-${Date.now()}`,
-        },
-      });
+      const result = await createCheckout(trip.id, `${trip.id}-${Date.now()}`);
       const url = result.paymentUrl || result.payUrl || result.url;
       setPaymentUrl(url || "");
       if (url) window.location.assign(url);
@@ -449,7 +363,7 @@ export default function RiderTripMap({ navigate }) {
   }
 
   return (
-    <section className="driver-map-fullscreen rider-trip-map">
+    <section className="rider-map-fullscreen rider-trip-map">
       <div ref={containerRef} className="full-map maplibre-container" />
       <button className="map-location-button" aria-label="Vị trí của tôi" onClick={locateSelf}>◎</button>
       {phase === "form" && (

@@ -1,5 +1,5 @@
 import AppRouter from "./router/AppRouter";
-import "./driver-app.css";
+import "./rider-app.css";
 
 export default function App() {
   return <AppRouter />;
