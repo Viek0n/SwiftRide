@@ -11,7 +11,7 @@ export default function PaymentResult({ navigate }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (returnStatus === "success" || !tripId) {
+    if (returnStatus === "success" || returnStatus === "review" || !tripId) {
       return undefined;
     }
 
@@ -40,13 +40,18 @@ export default function PaymentResult({ navigate }) {
     };
   }, [tripId, returnStatus]);
 
-  const isSuccess = returnStatus === "success" || payment?.status === "SUCCEEDED";
-  const title = isSuccess
-    ? "Thanh toán thành công"
-    : "Thanh toán chưa được xác nhận";
-  const message = isSuccess
-    ? "Giao dịch đã được VNPay xác nhận."
-    : "SwiftRide chưa thể xác nhận thanh toán. Vui lòng kiểm tra lại sau.";
+  const isReview = returnStatus === "review" || payment?.status === "REQUIRES_REVIEW";
+  const isSuccess = isReview || returnStatus === "success" || payment?.status === "SUCCEEDED";
+  const title = isReview
+    ? "Thanh toán đã nhận, cần rà soát"
+    : isSuccess
+      ? "Thanh toán thành công"
+      : "Thanh toán chưa được xác nhận";
+  const message = isReview
+    ? "VNPay đã xác nhận giao dịch. SwiftRide đang rà soát thanh toán."
+    : isSuccess
+      ? "Giao dịch đã được VNPay xác nhận."
+      : "SwiftRide chưa thể xác nhận thanh toán. Vui lòng kiểm tra lại sau.";
 
   return (
     <section className="min-w-0 rounded-lg border border-[#eaedf2] bg-white p-[19px] shadow-[0_2px_8px_#1a2c4b05]" aria-live="polite">
